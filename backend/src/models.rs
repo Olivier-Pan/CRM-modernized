@@ -17,6 +17,7 @@ pub struct Company {
     pub forum_contract_date: Option<String>,
     pub internal_remark: Option<String>,
     pub company_password: Option<String>,
+    pub created_by: Option<String>,
     pub created_at: NaiveDateTime,
     pub updated_at: NaiveDateTime,
 }

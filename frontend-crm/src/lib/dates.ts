@@ -25,6 +25,18 @@ export function formatDateTimeCET(raw?: string | null): string {
   return d.toLocaleString('fr-FR', { timeZone: PARIS_TZ });
 }
 
+/** Formate un timestamp UTC en date française ("30 novembre 2026"). */
+export function formatDateCET(raw?: string | null): string {
+  const d = parseUtcTimestamp(raw);
+  if (!d) return '—';
+  return d.toLocaleDateString('fr-FR', {
+    timeZone: PARIS_TZ,
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
 /** Retourne le YYYY-MM-DD du lundi de la semaine en cours (fuseau Europe/Paris). */
 export function getCurrentWeekMondayIso(now = new Date()): string {
   const parisDateStr = new Intl.DateTimeFormat('en-CA', {

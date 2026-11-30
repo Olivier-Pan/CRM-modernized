@@ -18,6 +18,7 @@ import InternalRemarkCard from '../components/company-detail/InternalRemarkCard'
 import ExhibitorAccessCard from '../components/exhibitor/ExhibitorAccessCard';
 import { BrochureReadOnlyPanel } from '../components/exhibitor/BrochureReadOnlyPanel';
 import { isExhibitorPortalEligible } from '../lib/status';
+import { formatDateCET } from '../lib/dates';
 import ConfirmModal from '../components/ui/ConfirmModal';
 import Spinner from '../components/ui/Spinner';
 import type {
@@ -44,6 +45,7 @@ export default function CompanyDetail() {
   const [editions, setEditions] = useState<Edition[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
 
   // --- MODALE DE CONFIRMATION ---
   const [confirmDialog, setConfirmDialog] = useState<{
@@ -270,6 +272,20 @@ export default function CompanyDetail() {
             )}
           </aside>
         </div>
+
+          <footer
+          style={{
+            marginTop: 28,
+            paddingTop: 14,
+            borderTop: '1px solid var(--border-subtle)',
+            fontSize: 12,
+            color: 'var(--text-tertiary)',
+          }}
+        >
+          {company.created_by
+            ? `Fiche créée par ${company.created_by} le ${formatDateCET(company.created_at)}`
+            : `Fiche créée le ${formatDateCET(company.created_at)}`}
+        </footer>
 
         {/* MODALE DE CONFIRMATION */}
         <ConfirmModal

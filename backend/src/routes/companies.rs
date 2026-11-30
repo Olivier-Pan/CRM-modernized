@@ -100,13 +100,44 @@ pub async fn get_company(
     }
 }
 
-/// POST /api/companies
+async fn extract_member_name(state: &Arc<AppState>, headers: &HeaderMap) -> Option<String> {
+    let token = headers
+        .get("Authorization")
+        .and_then(|h| h.to_str().ok())
+        .and_then(|h| h.strip_prefix("Bearer "))?;
+
+    let sub = jsonwebtoken::decode::<TokenClaims>(
+        token,
+        &jsonwebtoken::DecodingKey::from_secret(state.config.jwt_secret.as_bytes()),
+        &jsonwebtoken::Validation::default(),
+    )
+    .or_else(|_| {
+        jsonwebtoken::decode::<TokenClaims>(
+            token,
+            &jsonwebtoken::DecodingKey::from_secret("SECRET_KEY".as_ref()),
+            &jsonwebtoken::Validation::default(),
+        )
+    })
+    .ok()?
+    .claims
+    .sub;
+
+    sqlx::query_scalar::<_, String>("SELECT name FROM members WHERE id = ?")
+        .bind(&sub)
+        .fetch_optional(&state.db)
+        .await
+        .ok()
+        .flatten()
+}
+
 /// POST /api/companies
 pub async fn create_company(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     Json(payload): Json<CreateCompanyPayload>,
 ) -> Result<(StatusCode, Json<Company>), (StatusCode, String)> {
     let id = Uuid::new_v4().to_string();
+    let created_by = extract_member_name(&state, &headers).await;
 
     // Résout un edition_id valide (rattache par défaut à l'édition active)
     let valid_edition_id: Option<String> = match payload.edition_id.as_deref().map(str::trim) {
@@ -134,14 +165,15 @@ pub async fn create_company(
 
     sqlx::query(
         r#"
-        INSERT INTO companies (id, edition_id, name, logo_url, global_status)
-        VALUES (?, ?, ?, ?, 'ToContact')
+        INSERT INTO companies (id, edition_id, name, logo_url, global_status, created_by)
+        VALUES (?, ?, ?, ?, 'ToContact', ?)
         "#
     )
     .bind(&id)
     .bind(&valid_edition_id)
     .bind(&payload.name)
     .bind(&payload.logo_url)
+    .bind(&created_by)
     .execute(&state.db)
     .await
     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;

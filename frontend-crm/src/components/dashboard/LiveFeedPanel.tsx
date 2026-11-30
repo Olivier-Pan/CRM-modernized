@@ -1,17 +1,28 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { ActivityLog } from '../../api/logs';
 import { cleanActivityLogs } from '../../lib/dashboardMetrics';
 import { formatDateTimeCET } from '../../lib/dates';
 import { getStatusLabel } from '../../lib/status';
+import type { Company } from '../../types';
 import StatusBadge from '../ui/StatusBadge';
 
 interface LiveFeedPanelProps {
   logs: ActivityLog[];
+  companies: Company[];
 }
 
-export default function LiveFeedPanel({ logs }: LiveFeedPanelProps) {
+export default function LiveFeedPanel({ logs, companies }: LiveFeedPanelProps) {
   const [filter, setFilter] = useState<'all' | 'milestones'>('all');
   const visibleLogs = useMemo(() => cleanActivityLogs(logs, filter), [logs, filter]);
+
+  const companyIdByName = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const c of companies) {
+      map.set(c.name.trim().toLowerCase(), c.id);
+    }
+    return map;
+  }, [companies]);
 
   return (
     <div
@@ -109,60 +120,78 @@ export default function LiveFeedPanel({ logs }: LiveFeedPanelProps) {
             Aucune activité correspondante.
           </div>
         ) : (
-          visibleLogs.map((log, idx) => (
-            <div
-              key={log.id}
-              style={{
-                display: 'flex',
-                gap: 10,
-                alignItems: 'flex-start',
-                padding: '10px 0',
-                borderTop: idx > 0 ? '1px solid var(--border-subtle)' : 'none',
-              }}
-            >
+          visibleLogs.map((log, idx) => {
+            const companyId = companyIdByName.get(log.company_name.trim().toLowerCase());
+            return (
               <div
+                key={log.id}
                 style={{
-                  width: 26,
-                  height: 26,
-                  borderRadius: 6,
-                  background: 'var(--bg-subtle)',
-                  border: '1px solid var(--border-strong)',
-                  color: 'var(--text-secondary)',
                   display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  flexShrink: 0,
-                  marginTop: 1,
+                  gap: 10,
+                  alignItems: 'flex-start',
+                  padding: '10px 0',
+                  borderTop: idx > 0 ? '1px solid var(--border-subtle)' : 'none',
                 }}
               >
-                {log.member_name.charAt(0).toUpperCase()}
-              </div>
-
-              <div style={{ flex: 1, minWidth: 0, fontSize: 12.5, lineHeight: 1.5, color: 'var(--text-secondary)' }}>
-                <div>
-                  <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-                    {log.member_name}
-                  </strong>{' '}
-                  a passé{' '}
-                  <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-                    {log.company_name}
-                  </strong>{' '}
-                  de <span style={{ color: 'var(--text-tertiary)' }}>{getStatusLabel(log.old_status)}</span> à{' '}
-                  <span style={{ display: 'inline-block', verticalAlign: 'middle', marginLeft: 2 }}>
-                    <StatusBadge status={log.new_status} />
-                  </span>
-                </div>
                 <div
-                  className="tabular-nums"
-                  style={{ fontSize: 11.5, color: 'var(--text-tertiary)', marginTop: 3 }}
+                  style={{
+                    width: 26,
+                    height: 26,
+                    borderRadius: 6,
+                    background: 'var(--bg-subtle)',
+                    border: '1px solid var(--border-strong)',
+                    color: 'var(--text-secondary)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 11,
+                    fontWeight: 600,
+                    flexShrink: 0,
+                    marginTop: 1,
+                  }}
                 >
-                  {formatDateTimeCET(log.created_at)}
+                  {log.member_name.charAt(0).toUpperCase()}
+                </div>
+
+                <div style={{ flex: 1, minWidth: 0, fontSize: 12.5, lineHeight: 1.5, color: 'var(--text-secondary)' }}>
+                  <div>
+                    <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                      {log.member_name}
+                    </strong>{' '}
+                    a passé{' '}
+                    {companyId ? (
+                      <Link
+                        to={`/companies/${companyId}`}
+                        style={{
+                          color: 'var(--text-primary)',
+                          fontWeight: 600,
+                          textDecoration: 'underline',
+                          textDecorationColor: 'var(--border-strong)',
+                          textUnderlineOffset: 2,
+                        }}
+                      >
+                        {log.company_name}
+                      </Link>
+                    ) : (
+                      <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                        {log.company_name}
+                      </strong>
+                    )}{' '}
+                    de <span style={{ color: 'var(--text-tertiary)' }}>{getStatusLabel(log.old_status)}</span> à{' '}
+                    <span style={{ display: 'inline-block', verticalAlign: 'middle', marginLeft: 2 }}>
+                      <StatusBadge status={log.new_status} />
+                    </span>
+                  </div>
+                  <div
+                    className="tabular-nums"
+                    style={{ fontSize: 11.5, color: 'var(--text-tertiary)', marginTop: 3 }}
+                  >
+                    {formatDateTimeCET(log.created_at)}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>

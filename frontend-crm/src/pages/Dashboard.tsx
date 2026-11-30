@@ -177,7 +177,7 @@ export default function Dashboard() {
       {/* 3. Plan d'action personnel + Live Feed nettoyé */}
       <div className="crm-grid-2">
         <ActionPlanPanel plan={actionPlan} />
-        <LiveFeedPanel logs={logs} />
+        <LiveFeedPanel logs={logs} companies={companies} />
       </div>
 
       {/* 4. Avancement par membre */}
