@@ -85,6 +85,7 @@ export function buildPersonalActionPlan(params: {
       if (globalStatus === 'ToContact' || globalStatus === 'Contacted') {
         if (lastFup.notes === 'Passé en discussion') derivedStatus = 'InDiscussion';
         else if (lastFup.notes === 'Abandonné') derivedStatus = 'NoAnswer';
+        else if (lastFup.notes === 'Refusé') derivedStatus = 'Refused';
         else derivedStatus = 'Contacted';
       }
     }
@@ -138,7 +139,8 @@ export function computeIndividualWeeklySummary(params: {
         (f) =>
           f.company_id === companyId &&
           f.notes !== 'Passé en discussion' &&
-          f.notes !== 'Abandonné'
+          f.notes !== 'Abandonné' &&
+          f.notes !== 'Refusé'
       )
       .sort(
         (a, b) =>

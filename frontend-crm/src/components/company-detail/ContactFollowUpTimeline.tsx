@@ -7,8 +7,10 @@ import { IconCheck, IconClose } from '../ui/Icons';
 import styles from './ContactFollowUpTimeline.module.css';
 
 type FollowUpChannel = 'Email' | 'LinkedIn' | 'Appel';
+type SystemNote = 'Passé en discussion' | 'Abandonné' | 'Refusé';
 
 const CHANNELS: FollowUpChannel[] = ['Email', 'LinkedIn', 'Appel'];
+const SYSTEM_NOTES: SystemNote[] = ['Passé en discussion', 'Abandonné', 'Refusé'];
 
 interface ContactFollowUpTimelineProps {
   companyId: string;
@@ -46,7 +48,7 @@ export default function ContactFollowUpTimeline({
   const [noteDraft, setNoteDraft] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  async function handleAddFollowUp(systemNote?: 'Passé en discussion' | 'Abandonné') {
+  async function handleAddFollowUp(systemNote?: SystemNote) {
     if (!me || submitting) return;
     setSubmitting(true);
     try {
@@ -85,8 +87,13 @@ export default function ContactFollowUpTimeline({
     }
   }
 
-  async function handleCancelStatus(statusType: 'InDiscussion' | 'NoAnswer') {
-    const logNote = statusType === 'InDiscussion' ? 'Passé en discussion' : 'Abandonné';
+  async function handleCancelStatus(statusType: 'InDiscussion' | 'NoAnswer' | 'Refused') {
+    const logNote: SystemNote =
+      statusType === 'InDiscussion'
+        ? 'Passé en discussion'
+        : statusType === 'NoAnswer'
+        ? 'Abandonné'
+        : 'Refusé';
     const matchingLogs = followUps.filter((f) => f.notes === logNote);
     const lastLog = matchingLogs[matchingLogs.length - 1];
 
@@ -102,16 +109,17 @@ export default function ContactFollowUpTimeline({
   }
 
   const lastFup = followUps[followUps.length - 1];
-  let contactStatus: 'Active' | 'InDiscussion' | 'NoAnswer' = 'Active';
+  let contactStatus: 'Active' | 'InDiscussion' | 'NoAnswer' | 'Refused' = 'Active';
   if (lastFup?.notes === 'Passé en discussion') contactStatus = 'InDiscussion';
   else if (lastFup?.notes === 'Abandonné') contactStatus = 'NoAnswer';
+  else if (lastFup?.notes === 'Refusé') contactStatus = 'Refused';
 
   const diffDays = lastFup ? daysSince(lastFup.follow_up_date) : 0;
   const isInactive = INACTIVE_RELANCE_STATUSES.includes(companyStatus as SharkStatus);
   const needsFollowUpAlert = Boolean(lastFup && diffDays >= 7 && !isInactive);
 
   const regularCount = followUps.filter(
-    (f) => f.notes !== 'Passé en discussion' && f.notes !== 'Abandonné'
+    (f) => !f.notes || !SYSTEM_NOTES.includes(f.notes as SystemNote)
   ).length;
 
   let regularIndex = 0;
@@ -156,11 +164,13 @@ export default function ContactFollowUpTimeline({
                 const isLast = idx === followUps.length - 1;
                 const isDiscussion = fup.notes === 'Passé en discussion';
                 const isAbandoned = fup.notes === 'Abandonné';
-                const isSystem = isDiscussion || isAbandoned;
+                const isRefused = fup.notes === 'Refusé';
+                const isSystem = isDiscussion || isAbandoned || isRefused;
 
                 let stepLabel = '';
                 if (isDiscussion) stepLabel = 'Passé en discussion';
                 else if (isAbandoned) stepLabel = 'Abandonné (sans réponse)';
+                else if (isRefused) stepLabel = 'Refusé';
                 else {
                   stepLabel = regularIndex === 0 ? '1er contact effectué' : `Relance #${regularIndex}`;
                   regularIndex += 1;
@@ -168,7 +178,7 @@ export default function ContactFollowUpTimeline({
 
                 const dotClass = isDiscussion
                   ? styles.dotWarning
-                  : isAbandoned
+                  : isAbandoned || isRefused
                   ? styles.dotDanger
                   : idx === 0
                   ? styles.dotPrimary
@@ -256,6 +266,17 @@ export default function ContactFollowUpTimeline({
                 Reprendre le suivi
               </button>
             </>
+          ) : contactStatus === 'Refused' ? (
+            <>
+              <div className={`${styles.statusBanner} ${styles.statusDanger}`}>Refusé</div>
+              <button
+                type="button"
+                onClick={() => handleCancelStatus('Refused')}
+                className={`crm-btn crm-btn-secondary crm-btn-sm ${styles.fullWidth}`}
+              >
+                Annuler ce statut
+              </button>
+            </>
           ) : (
             <>
               <div role="group" aria-label="Canal de contact" className={styles.channelGroup}>
@@ -314,6 +335,18 @@ export default function ContactFollowUpTimeline({
                     className="crm-btn crm-btn-ghost-danger crm-btn-sm"
                   >
                     Abandonner
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={async () => {
+                      await handleAddFollowUp('Refusé');
+                      await onStatusChange('Refused');
+                    }}
+                    className={`crm-btn crm-btn-ghost-danger crm-btn-sm ${styles.refuseBtn}`}
+                  >
+                    Refus
                   </button>
                 </div>
               )}
