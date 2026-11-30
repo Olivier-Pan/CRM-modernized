@@ -25,7 +25,10 @@ interface CompanyContactsSectionProps {
   onFollowUpUpdated: (fup: FollowUp) => void;
   onFollowUpRemoved: (fupId: string) => void;
   onRequestDeleteFollowUp: (fupId: string) => void;
-  onStatusChange: (newStatus: SharkStatus) => Promise<void>;
+  onStatusChange: (
+    newStatus: SharkStatus,
+    options?: { skipActivityBump?: boolean }
+  ) => Promise<void>;
 }
 
 export default function CompanyContactsSection({

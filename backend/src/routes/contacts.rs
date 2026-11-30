@@ -7,7 +7,7 @@ use serde::Deserialize;
 use std::sync::Arc;
 use uuid::Uuid;
 
-use crate::{models::Contact, state::AppState};
+use crate::{models::Contact, routes::companies::recompute_company_updated_at, state::AppState};
 
 // La structure des données envoyées par React pour créer un contact
 #[derive(Deserialize)]
@@ -70,6 +70,10 @@ pub async fn create_contact(
     .await
     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
+    recompute_company_updated_at(&state.db, &company_id)
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
     // Récupérer le contact créé
     let new_contact = sqlx::query_as::<_, Contact>(
         "SELECT * FROM contacts WHERE id = ?"
@@ -129,7 +133,7 @@ pub async fn update_contact(
        || payload.linkedin_url.is_some();
 
    if has_field_updates {
-       let mut query = sqlx::QueryBuilder::new("UPDATE contacts SET ");
+       let mut query = sqlx::QueryBuilder::new("UPDATE contacts SET updated_at = CURRENT_TIMESTAMP, ");
        let mut sep = query.separated(", ");
 
        if let Some(v) = &payload.contact_type {
@@ -172,6 +176,10 @@ pub async fn update_contact(
            .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
    }
 
+   recompute_company_updated_at(&state.db, &contact.company_id)
+       .await
+       .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
    let updated = sqlx::query_as::<_, Contact>("SELECT * FROM contacts WHERE id = ?")
        .bind(&id)
        .fetch_one(&state.db)
@@ -186,15 +194,38 @@ pub async fn delete_contact(
     State(state): State<Arc<AppState>>,
     Path(id): Path<String>,
 ) -> Result<StatusCode, (StatusCode, String)> {
-    let result = sqlx::query("DELETE FROM contacts WHERE id = ?")
+    let company_id: Option<String> =
+        sqlx::query_scalar("SELECT company_id FROM contacts WHERE id = ?")
+            .bind(&id)
+            .fetch_optional(&state.db)
+            .await
+            .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    let Some(company_id) = company_id else {
+        return Err((StatusCode::NOT_FOUND, "Contact introuvable".to_string()));
+    };
+
+    sqlx::query("DELETE FROM follow_ups WHERE contact_id = ?")
         .bind(&id)
         .execute(&state.db)
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
-    if result.rows_affected() == 0 {
-        return Err((StatusCode::NOT_FOUND, "Contact introuvable".to_string()));
-    }
+    sqlx::query("DELETE FROM sharks WHERE contact_id = ?")
+        .bind(&id)
+        .execute(&state.db)
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    sqlx::query("DELETE FROM contacts WHERE id = ?")
+        .bind(&id)
+        .execute(&state.db)
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    recompute_company_updated_at(&state.db, &company_id)
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
     Ok(StatusCode::NO_CONTENT)
 }

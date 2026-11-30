@@ -26,7 +26,10 @@ interface ContactCardProps {
   onFollowUpUpdated: (fup: FollowUp) => void;
   onFollowUpRemoved: (fupId: string) => void;
   onRequestDeleteFollowUp: (fupId: string) => void;
-  onStatusChange: (newStatus: SharkStatus) => Promise<void>;
+  onStatusChange: (
+    newStatus: SharkStatus,
+    options?: { skipActivityBump?: boolean }
+  ) => Promise<void>;
 }
 
 function getInitials(firstName?: string, lastName?: string): string {

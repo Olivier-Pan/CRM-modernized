@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use uuid::Uuid;
 
-use crate::state::AppState;
+use crate::{routes::companies::recompute_company_updated_at, state::AppState};
 
 #[derive(Serialize, sqlx::FromRow)]
 pub struct FollowUp {
@@ -65,6 +65,10 @@ pub async fn create_follow_up(
     .execute(&state.db).await
     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
+    recompute_company_updated_at(&state.db, &company_id)
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
     let new_follow_up = sqlx::query_as::<_, FollowUp>("SELECT * FROM follow_ups WHERE id = ?")
         .bind(&id).fetch_one(&state.db).await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
@@ -97,6 +101,10 @@ pub async fn delete_follow_up(
         .execute(&state.db).await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     
+    recompute_company_updated_at(&state.db, &params.id)
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
     // On renvoie un vrai JSON pour satisfaire le frontend
     Ok(Json(SuccessResponse { success: true }))
 }

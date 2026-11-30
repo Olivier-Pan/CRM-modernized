@@ -22,7 +22,10 @@ interface ContactFollowUpTimelineProps {
   onFollowUpUpdated: (fup: FollowUp) => void;
   onFollowUpRemoved: (fupId: string) => void;
   onRequestDeleteFollowUp: (fupId: string) => void;
-  onStatusChange: (newStatus: SharkStatus) => Promise<void>;
+  onStatusChange: (
+    newStatus: SharkStatus,
+    options?: { skipActivityBump?: boolean }
+  ) => Promise<void>;
 }
 
 function formatRelativeLabel(days: number): string {
@@ -68,7 +71,7 @@ export default function ContactFollowUpTimeline({
       if (!systemNote) {
         setNoteDraft('');
         if (companyStatus === 'ToContact') {
-          await onStatusChange('Contacted');
+          await onStatusChange('Contacted', { skipActivityBump: true });
         }
       }
     } catch (err) {
@@ -102,7 +105,7 @@ export default function ContactFollowUpTimeline({
         await deleteFollowUp(companyId, lastLog.id);
         onFollowUpRemoved(lastLog.id);
       }
-      await onStatusChange('Contacted');
+      await onStatusChange('Contacted', { skipActivityBump: true });
     } catch (err) {
       alert(err instanceof Error ? err.message : "Erreur d'annulation");
     }
@@ -318,7 +321,7 @@ export default function ContactFollowUpTimeline({
                     disabled={submitting}
                     onClick={async () => {
                       await handleAddFollowUp('Passé en discussion');
-                      await onStatusChange('InDiscussion');
+                      await onStatusChange('InDiscussion', { skipActivityBump: true });
                     }}
                     className="crm-btn crm-btn-amber crm-btn-sm"
                   >
@@ -330,7 +333,7 @@ export default function ContactFollowUpTimeline({
                     disabled={submitting}
                     onClick={async () => {
                       await handleAddFollowUp('Abandonné');
-                      await onStatusChange('NoAnswer');
+                      await onStatusChange('NoAnswer', { skipActivityBump: true });
                     }}
                     className="crm-btn crm-btn-ghost-danger crm-btn-sm"
                   >
@@ -342,7 +345,7 @@ export default function ContactFollowUpTimeline({
                     disabled={submitting}
                     onClick={async () => {
                       await handleAddFollowUp('Refusé');
-                      await onStatusChange('Refused');
+                      await onStatusChange('Refused', { skipActivityBump: true });
                     }}
                     className={`crm-btn crm-btn-ghost-danger crm-btn-sm ${styles.refuseBtn}`}
                   >

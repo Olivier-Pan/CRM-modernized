@@ -81,14 +81,30 @@ export default function CompanyDetail() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  async function handleGlobalStatusChange(newStatus: SharkStatus) {
+  async function refreshCompanyActivity() {
+    if (!id) return;
+    try {
+      const fresh = await getCompany(id);
+      setCompany(fresh);
+    } catch {
+      // Ignore les erreurs silencieuses de rafraîchissement
+    }
+  }
+
+  async function handleGlobalStatusChange(
+    newStatus: SharkStatus,
+    options?: { skipActivityBump?: boolean }
+  ) {
     if (!id || !company) return;
     if (newStatus === 'InDiscussion' && contacts.length === 0) {
       alert("L'entreprise passe en discussion : veuillez d'abord ajouter un contact !");
       return;
     }
     try {
-      const updated = await updateCompany(id, { global_status: newStatus });
+      const updated = await updateCompany(id, {
+        global_status: newStatus,
+        ...(options?.skipActivityBump ? { skip_activity_bump: true } : {}),
+      });
       setCompany(updated);
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Erreur');
@@ -117,6 +133,8 @@ export default function CompanyDetail() {
         await deleteContact(contactId);
         setContacts((prev) => prev.filter((c) => c.id !== contactId));
         setSharks((prev) => prev.filter((s) => s.contact_id !== contactId));
+        setFollowUps((prev) => prev.filter((f) => f.contact_id !== contactId));
+        await refreshCompanyActivity();
       },
     });
   }
@@ -129,6 +147,7 @@ export default function CompanyDetail() {
       onConfirm: async () => {
         await deleteShark(sharkId);
         setSharks((prev) => prev.filter((s) => s.id !== sharkId));
+        await refreshCompanyActivity();
       },
     });
   }
@@ -142,6 +161,7 @@ export default function CompanyDetail() {
       onConfirm: async () => {
         await deleteFollowUp(id, fupId);
         setFollowUps((prev) => prev.filter((f) => f.id !== fupId));
+        await refreshCompanyActivity();
       },
     });
   }
@@ -212,21 +232,35 @@ export default function CompanyDetail() {
               followUps={followUps}
               me={me}
               members={members}
-              onContactCreated={(created) => setContacts((prev) => [...prev, created])}
-              onContactUpdated={(updated) =>
-                setContacts((prev) => prev.map((c) => (c.id === updated.id ? updated : c)))
-              }
-              onContactsReplaced={setContacts}
+              onContactCreated={(created) => {
+                setContacts((prev) => [...prev, created]);
+                void refreshCompanyActivity();
+              }}
+              onContactUpdated={(updated) => {
+                setContacts((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+                void refreshCompanyActivity();
+              }}
+              onContactsReplaced={(updatedList) => {
+                setContacts(updatedList);
+                void refreshCompanyActivity();
+              }}
               onRequestDeleteContact={handleRequestDeleteContact}
-              onSharkAssigned={(shark) => setSharks((prev) => [...prev, shark])}
+              onSharkAssigned={(shark) => {
+                setSharks((prev) => [...prev, shark]);
+                void refreshCompanyActivity();
+              }}
               onRequestUnassignShark={handleRequestUnassignShark}
-              onFollowUpAdded={(fup) => setFollowUps((prev) => [...prev, fup])}
+              onFollowUpAdded={(fup) => {
+                setFollowUps((prev) => [...prev, fup]);
+                void refreshCompanyActivity();
+              }}
               onFollowUpUpdated={(fup) =>
                 setFollowUps((prev) => prev.map((f) => (f.id === fup.id ? fup : f)))
               }
-              onFollowUpRemoved={(fupId) =>
-                setFollowUps((prev) => prev.filter((f) => f.id !== fupId))
-              }
+              onFollowUpRemoved={(fupId) => {
+                setFollowUps((prev) => prev.filter((f) => f.id !== fupId));
+                void refreshCompanyActivity();
+              }}
               onRequestDeleteFollowUp={handleRequestDeleteFollowUp}
               onStatusChange={handleGlobalStatusChange}
             />

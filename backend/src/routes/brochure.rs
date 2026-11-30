@@ -11,6 +11,7 @@ use tokio::fs;
 use crate::{
     auth::{jwt::create_token, password::verify_password, roles::is_genius_staff},
     middleware::auth::RequireCompany,
+    routes::companies::recompute_company_updated_at,
     state::AppState,
 };
 
@@ -498,6 +499,10 @@ pub async fn update_exhibitor_brochure(
     .await
     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
+    recompute_company_updated_at(&state.db, &claims.sub)
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
     let updated = load_brochure_for_company(&state.db, &claims.sub).await?;
     Ok(Json(updated))
 }
@@ -558,6 +563,10 @@ pub async fn upload_exhibitor_logo(
             .execute(&state.db)
             .await
             .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+            recompute_company_updated_at(&state.db, &claims.sub)
+                .await
+                .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
             return Ok(Json(serde_json::json!({ "logo_url": public_url })));
         }

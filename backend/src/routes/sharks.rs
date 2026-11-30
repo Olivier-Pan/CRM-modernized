@@ -8,7 +8,7 @@ use sqlx::QueryBuilder;
 use std::sync::Arc;
 use uuid::Uuid;
 
-use crate::{models::Shark, state::AppState};
+use crate::{models::Shark, routes::companies::recompute_company_updated_at, state::AppState};
 
 #[derive(Deserialize)]
 pub struct SharkQuery {
@@ -99,7 +99,9 @@ pub async fn create_shark(
    .await;
 
    match insert_result {
-       Ok(_) => println!("---> 2. INSERTION SQL RÉUSSIE !"),
+       Ok(_) => {
+           let _ = recompute_company_updated_at(&state.db, &payload.company_id).await;
+       }
        Err(e) => {
            println!("---> ❌ ERREUR INSERTION SQL : {:?}", e);
            return Err((StatusCode::INTERNAL_SERVER_ERROR, e.to_string()));
@@ -226,15 +228,26 @@ pub async fn delete_shark(
     State(state): State<Arc<AppState>>,
     Path(id): Path<String>,
 ) -> Result<StatusCode, (StatusCode, String)> {
-    let result = sqlx::query("DELETE FROM sharks WHERE id = ?")
+    let company_id: Option<String> =
+        sqlx::query_scalar("SELECT company_id FROM sharks WHERE id = ?")
+            .bind(&id)
+            .fetch_optional(&state.db)
+            .await
+            .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    let Some(company_id) = company_id else {
+        return Err((StatusCode::NOT_FOUND, "Shark introuvable".to_string()));
+    };
+
+    sqlx::query("DELETE FROM sharks WHERE id = ?")
         .bind(&id)
         .execute(&state.db)
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
-    if result.rows_affected() == 0 {
-        return Err((StatusCode::NOT_FOUND, "Shark introuvable".to_string()));
-    }
+    recompute_company_updated_at(&state.db, &company_id)
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
     Ok(StatusCode::NO_CONTENT)
 }

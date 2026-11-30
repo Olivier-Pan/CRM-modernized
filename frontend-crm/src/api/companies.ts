@@ -34,7 +34,9 @@ export async function createCompany(data: CreateCompanyPayload): Promise<Company
  *  sauvegardée. */
 export async function updateCompany(
   id: string,
-  data: Partial<Omit<Company, 'internal_remark' | 'company_password'>>
+  data: Partial<Omit<Company, 'internal_remark' | 'company_password'>> & {
+    skip_activity_bump?: boolean;
+  }
 ): Promise<Company> {
   return apiFetch<Company>(`/companies/${id}`, {
     method: 'PUT',

@@ -29,6 +29,31 @@ pub struct UpdateCompanyPayload {
     pub global_status: Option<String>,
     pub novatech_offer: Option<bool>,
     pub forum_contract_date: Option<String>,
+    pub skip_activity_bump: Option<bool>,
+}
+
+pub async fn recompute_company_updated_at(
+    pool: &sqlx::SqlitePool,
+    company_id: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        r#"
+        UPDATE companies
+        SET updated_at = MAX(
+            COALESCE(created_at, ''),
+            COALESCE(direct_updated_at, ''),
+            COALESCE((SELECT MAX(COALESCE(updated_at, created_at)) FROM contacts WHERE company_id = companies.id), ''),
+            COALESCE((SELECT MAX(created_at) FROM sharks WHERE company_id = companies.id), ''),
+            COALESCE((SELECT MAX(created_at) FROM follow_ups WHERE company_id = companies.id), ''),
+            COALESCE((SELECT updated_at FROM company_brochures WHERE company_id = companies.id AND updated_at IS NOT NULL AND TRIM(updated_at) != ''), '')
+        )
+        WHERE id = ?
+        "#,
+    )
+    .bind(company_id)
+    .execute(pool)
+    .await?;
+    Ok(())
 }
 
 #[derive(Deserialize)]
@@ -204,24 +229,33 @@ pub async fn update_company(
         .await;
 
     // 2. MISE À JOUR DYNAMIQUE
-    let mut query = QueryBuilder::new("UPDATE companies SET updated_at = CURRENT_TIMESTAMP");
+    let mut query = QueryBuilder::new("UPDATE companies SET ");
+    let mut sep = query.separated(", ");
     let mut has_updates = false;
 
-    if let Some(v) = &payload.name { query.push(", name = "); query.push_bind(v); has_updates = true; }
-    if let Some(v) = &payload.logo_url { query.push(", logo_url = "); query.push_bind(v); has_updates = true; }
-    if let Some(v) = &payload.sector { query.push(", sector = "); query.push_bind(v); has_updates = true; }
-    if let Some(v) = &payload.size { query.push(", size = "); query.push_bind(v); has_updates = true; }
-    if let Some(v) = &payload.description { query.push(", description = "); query.push_bind(v); has_updates = true; }
-    if let Some(v) = &payload.website { query.push(", website = "); query.push_bind(v); has_updates = true; }
-    if let Some(v) = &payload.global_status { query.push(", global_status = "); query.push_bind(v); has_updates = true; }
-    if let Some(v) = &payload.novatech_offer { query.push(", novatech_offer = "); query.push_bind(v); has_updates = true; }
-    if let Some(v) = &payload.forum_contract_date { query.push(", forum_contract_date = "); query.push_bind(v); has_updates = true; }
+    if !payload.skip_activity_bump.unwrap_or(false) {
+        sep.push("direct_updated_at = CURRENT_TIMESTAMP");
+    }
+
+    if let Some(v) = &payload.name { sep.push("name = "); sep.push_bind_unseparated(v); has_updates = true; }
+    if let Some(v) = &payload.logo_url { sep.push("logo_url = "); sep.push_bind_unseparated(v); has_updates = true; }
+    if let Some(v) = &payload.sector { sep.push("sector = "); sep.push_bind_unseparated(v); has_updates = true; }
+    if let Some(v) = &payload.size { sep.push("size = "); sep.push_bind_unseparated(v); has_updates = true; }
+    if let Some(v) = &payload.description { sep.push("description = "); sep.push_bind_unseparated(v); has_updates = true; }
+    if let Some(v) = &payload.website { sep.push("website = "); sep.push_bind_unseparated(v); has_updates = true; }
+    if let Some(v) = &payload.global_status { sep.push("global_status = "); sep.push_bind_unseparated(v); has_updates = true; }
+    if let Some(v) = &payload.novatech_offer { sep.push("novatech_offer = "); sep.push_bind_unseparated(v); has_updates = true; }
+    if let Some(v) = &payload.forum_contract_date { sep.push("forum_contract_date = "); sep.push_bind_unseparated(v); has_updates = true; }
 
     if has_updates {
         query.push(" WHERE id = ");
         query.push_bind(&id);
         query.build().execute(&state.db).await.map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     }
+
+    recompute_company_updated_at(&state.db, &id)
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
     // 3. ENREGISTRER LE LOG D'ACTIVITÉ
     if let (Ok(current_company), Some(new_status)) = (current_company_result, &payload.global_status) {
@@ -359,10 +393,14 @@ pub async fn update_internal_remark(
         ));
     }
 
-    sqlx::query("UPDATE companies SET internal_remark = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+    sqlx::query("UPDATE companies SET internal_remark = ?, direct_updated_at = CURRENT_TIMESTAMP WHERE id = ?")
         .bind(if payload.internal_remark.is_empty() { None } else { Some(&payload.internal_remark) })
         .bind(&id)
         .execute(&state.db)
+        .await
+        .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, Json(ConflictResponse { current_internal_remark: None })))?;
+
+    recompute_company_updated_at(&state.db, &id)
         .await
         .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, Json(ConflictResponse { current_internal_remark: None })))?;
 
@@ -444,10 +482,14 @@ pub async fn regenerate_password(
     ensure_admin_staff(&state, &headers).await?;
     let new_password = generate_company_password();
 
-    sqlx::query("UPDATE companies SET company_password = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+    sqlx::query("UPDATE companies SET company_password = ?, direct_updated_at = CURRENT_TIMESTAMP WHERE id = ?")
         .bind(&new_password)
         .bind(&id)
         .execute(&state.db)
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    recompute_company_updated_at(&state.db, &id)
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
