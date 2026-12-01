@@ -3,10 +3,10 @@ import type { ContactType } from '../../types';
 import styles from './ContactForm.module.css';
 
 export const CONTACT_TYPE_LABELS: Record<ContactType, string> = {
-  person: 'Personne physique',
-  generic_email: 'Email générique',
-  company_linkedin: 'Page LinkedIn',
-  website_form: 'Formulaire site web',
+  person: 'Personne',
+  generic_email: 'Email de l\'entreprise',
+  company_linkedin: 'Page LinkedIn de l\'entreprise',
+  website_form: 'Formulaire site web de l\'entreprise',
 };
 
 export interface ContactFormValues {
