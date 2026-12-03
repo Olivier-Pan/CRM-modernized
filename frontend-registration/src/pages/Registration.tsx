@@ -34,6 +34,9 @@ const EMPTY_FORM: BrochureFormData = {
   contract_types: [],
   other_contract_type: '',
   locations: '',
+  contract_contact_full_name: '',
+  contract_contact_email: '',
+  contract_contact_phone: '',
   contact_full_name: '',
   contact_email: '',
   contact_phone: '',
@@ -48,9 +51,21 @@ const REQUIRED_FIELDS: Array<{ key: keyof BrochureFormData; label: string }> = [
   { key: 'headcount', label: "L'effectif est obligatoire." },
   { key: 'address', label: "L'adresse est obligatoire." },
   { key: 'presentation', label: "La présentation de l'entreprise est obligatoire." },
-  { key: 'contact_full_name', label: 'Le nom et prénom du contact sont obligatoires.' },
-  { key: 'contact_email', label: "L'adresse mail du contact est obligatoire." },
-  { key: 'contact_phone', label: 'Le téléphone du contact est obligatoire.' },
+  {
+    key: 'contract_contact_full_name',
+    label: 'Le nom et prénom du destinataire du contrat sont obligatoires.',
+  },
+  {
+    key: 'contract_contact_email',
+    label: "L'adresse mail du destinataire du contrat est obligatoire.",
+  },
+  {
+    key: 'contract_contact_phone',
+    label: 'Le téléphone du destinataire du contrat est obligatoire.',
+  },
+  { key: 'contact_full_name', label: 'Le nom et prénom du contact interne sont obligatoires.' },
+  { key: 'contact_email', label: "L'adresse mail du contact interne est obligatoire." },
+  { key: 'contact_phone', label: 'Le téléphone du contact interne est obligatoire.' },
 ];
 
 export const Registration: React.FC = () => {
@@ -101,7 +116,15 @@ export const Registration: React.FC = () => {
       }
     }
 
-    if (data.contact_email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.contact_email.trim())) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (
+      data.contract_contact_email.trim() &&
+      !emailRegex.test(data.contract_contact_email.trim())
+    ) {
+      nextErrors.contract_contact_email = 'Format d’adresse mail invalide.';
+    }
+
+    if (data.contact_email.trim() && !emailRegex.test(data.contact_email.trim())) {
       nextErrors.contact_email = 'Format d’adresse mail invalide.';
     }
 
@@ -202,15 +225,15 @@ export const Registration: React.FC = () => {
 
           <div className="portal-header__actions">
             {data.updated_at && (
-            <span className="save-indicator">
-              Enregistré le{' '}
-              {new Date(
-                data.updated_at.endsWith('Z')
-                  ? data.updated_at
-                  : `${data.updated_at.replace(' ', 'T')}Z`
-              ).toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })}
-            </span>
-          )}
+              <span className="save-indicator">
+                Enregistré le{' '}
+                {new Date(
+                  data.updated_at.endsWith('Z')
+                    ? data.updated_at
+                    : `${data.updated_at.replace(' ', 'T')}Z`
+                ).toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })}
+              </span>
+            )}
             <a href="mailto:contact@genius-cs.fr" className="btn btn-ghost btn-sm">
               Aide
             </a>
@@ -223,55 +246,55 @@ export const Registration: React.FC = () => {
 
       <main className="portal-container">
         <div
-         className={`portal-banner ${data.is_locked ? 'portal-banner--locked' : ''}`}
-         style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}
-       >
-         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-           <div className="portal-banner__meta">
-             <span>
-               Dossier : <strong>{data.crm_company_name}</strong>
-             </span>
-             <span>
-               Champs obligatoires (<span style={{ color: '#ef4444', fontWeight: 700 }}>*</span>) :{' '}
-               <strong>
-                 {completedRequiredCount} / {REQUIRED_FIELDS.length}
-               </strong>
-             </span>
-           </div>
+          className={`portal-banner ${data.is_locked ? 'portal-banner--locked' : ''}`}
+          style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+            <div className="portal-banner__meta">
+              <span>
+                Dossier : <strong>{data.crm_company_name}</strong>
+              </span>
+              <span>
+                Champs obligatoires (<span style={{ color: '#ef4444', fontWeight: 700 }}>*</span>) :{' '}
+                <strong>
+                  {completedRequiredCount} / {REQUIRED_FIELDS.length}
+                </strong>
+              </span>
+            </div>
 
-           {data.is_locked ? (
-             <span className="badge badge--warning">Saisie clôturée (lecture seule)</span>
-           ) : completedRequiredCount === REQUIRED_FIELDS.length ? (
-             <span className="badge badge--success">Dossier complet</span>
-           ) : (
-             <span className="badge badge--neutral">En cours de rédaction</span>
-           )}
-         </div>
+            {data.is_locked ? (
+              <span className="badge badge--warning">Saisie clôturée (lecture seule)</span>
+            ) : completedRequiredCount === REQUIRED_FIELDS.length ? (
+              <span className="badge badge--success">Dossier complet</span>
+            ) : (
+              <span className="badge badge--neutral">En cours de rédaction</span>
+            )}
+          </div>
 
-         <div
-           style={{
-             fontSize: '0.84rem',
-             lineHeight: 1.5,
-             paddingTop: 10,
-             borderTop: '1px solid rgba(0, 0, 0, 0.08)',
-             display: 'flex',
-             flexWrap: 'wrap',
-             gap: '6px 16px',
-             alignItems: 'center',
-           }}
-         >
-           <span>
-             <strong style={{ color: '#dc2626' }}>* Champs obligatoires :</strong> indispensables pour enregistrer votre dossier.
-           </span>
-           <span style={{ color: 'var(--text-secondary)' }}>
-             Vous pouvez commencer par remplir uniquement les champs obligatoires, <strong>enregistrer votre fiche</strong>, puis revenir plus tard avec vos identifiants pour compléter ou modifier le reste.
-           </span>
-           <span style={{ color: 'var(--text-muted)' }}>
-             Les autres champs sont <strong>facultatifs</strong>, mais il est préférable d’en remplir{' '}
-             <strong>le plus possible</strong> afin de valoriser votre entreprise auprès des étudiants.
-           </span>
-         </div>
-       </div>
+          <div
+            style={{
+              fontSize: '0.84rem',
+              lineHeight: 1.5,
+              paddingTop: 10,
+              borderTop: '1px solid rgba(0, 0, 0, 0.08)',
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '6px 16px',
+              alignItems: 'center',
+            }}
+          >
+            <span>
+              <strong style={{ color: '#dc2626' }}>* Champs obligatoires :</strong> indispensables pour enregistrer votre dossier.
+            </span>
+            <span style={{ color: 'var(--text-secondary)' }}>
+              Vous pouvez commencer par remplir uniquement les champs obligatoires, <strong>enregistrer votre fiche</strong>, puis revenir plus tard avec vos identifiants pour compléter ou modifier le reste.
+            </span>
+            <span style={{ color: 'var(--text-muted)' }}>
+              Les autres champs sont <strong>facultatifs</strong>, mais il est préférable d’en remplir{' '}
+              <strong>le plus possible</strong> afin de valoriser votre entreprise auprès des étudiants.
+            </span>
+          </div>
+        </div>
 
         {bannerFeedback && (
           <div

@@ -27,6 +27,9 @@ interface CrmBrochureView {
   contract_types?: string[];
   other_contract_type?: string;
   locations?: string;
+  contract_contact_full_name?: string;
+  contract_contact_email?: string;
+  contract_contact_phone?: string;
   contact_full_name?: string;
   contact_email?: string;
   contact_phone?: string;
@@ -115,9 +118,12 @@ export const BrochureReadOnlyPanel: React.FC<{ companyId: string }> = ({ company
   ];
 
   const internalFields: Array<{ label: string; value?: string | null }> = [
-    { label: 'Contact événement', value: data.contact_full_name },
-    { label: 'Email contact', value: data.contact_email },
-    { label: 'Téléphone contact', value: data.contact_phone },
+    { label: 'Destinataire contrat', value: data.contract_contact_full_name },
+    { label: 'Email destinataire contrat', value: data.contract_contact_email },
+    { label: 'Téléphone destinataire contrat', value: data.contract_contact_phone },
+    { label: 'Contact interne', value: data.contact_full_name },
+    { label: 'Email contact interne', value: data.contact_email },
+    { label: 'Téléphone contact interne', value: data.contact_phone },
     { label: 'Taille du stand', value: data.booth_size ? BOOTH_NAMES[data.booth_size] : undefined },
     {
       label: 'Zone de pitch (10 min)',

@@ -196,6 +196,13 @@ pub struct BrochurePayload {
     pub locations: String,
 
     #[serde(default)]
+    pub contract_contact_full_name: String,
+    #[serde(default)]
+    pub contract_contact_email: String,
+    #[serde(default)]
+    pub contract_contact_phone: String,
+
+    #[serde(default)]
     pub contact_full_name: String,
     #[serde(default)]
     pub contact_email: String,
@@ -237,6 +244,9 @@ struct BrochureRow {
     contract_types: String,
     other_contract_type: String,
     locations: String,
+    contract_contact_full_name: String,
+    contract_contact_email: String,
+    contract_contact_phone: String,
     contact_full_name: String,
     contact_email: String,
     contact_phone: String,
@@ -265,7 +275,8 @@ async fn load_brochure_for_company(
             revenue, starting_salary, public_email, public_phone, linkedin_url, instagram_url,
             logo_url, presentation, sought_profiles, recruitment_process, roles_offered,
             career_progression, abroad_positions, contract_types, other_contract_type,
-            locations, contact_full_name, contact_email, contact_phone,
+            locations, contract_contact_full_name, contract_contact_email, contract_contact_phone,
+            contact_full_name, contact_email, contact_phone,
             booth_size, pitch_zone, speakers, is_locked, updated_at
         FROM company_brochures
         WHERE company_id = ?
@@ -301,6 +312,9 @@ async fn load_brochure_for_company(
             contract_types: vec![],
             other_contract_type: String::new(),
             locations: String::new(),
+            contract_contact_full_name: String::new(),
+            contract_contact_email: String::new(),
+            contract_contact_phone: String::new(),
             contact_full_name: String::new(),
             contact_email: String::new(),
             contact_phone: String::new(),
@@ -344,6 +358,9 @@ async fn load_brochure_for_company(
         contract_types: contracts,
         other_contract_type: r.other_contract_type,
         locations: r.locations,
+        contract_contact_full_name: r.contract_contact_full_name,
+        contract_contact_email: r.contract_contact_email,
+        contract_contact_phone: r.contract_contact_phone,
         contact_full_name: r.contact_full_name,
         contact_email: r.contact_email,
         contact_phone: r.contact_phone,
@@ -390,9 +407,12 @@ pub async fn update_exhibitor_brochure(
         (&body.headcount, "L'effectif est obligatoire."),
         (&body.address, "L'adresse est obligatoire."),
         (&body.presentation, "La présentation est obligatoire."),
-        (&body.contact_full_name, "Le contact événement est obligatoire."),
-        (&body.contact_email, "Le mail du contact est obligatoire."),
-        (&body.contact_phone, "Le téléphone du contact est obligatoire."),
+        (&body.contract_contact_full_name, "Le destinataire du contrat est obligatoire."),
+        (&body.contract_contact_email, "Le mail du destinataire du contrat est obligatoire."),
+        (&body.contract_contact_phone, "Le téléphone du destinataire du contrat est obligatoire."),
+        (&body.contact_full_name, "Le contact interne est obligatoire."),
+        (&body.contact_email, "Le mail du contact interne est obligatoire."),
+        (&body.contact_phone, "Le téléphone du contact interne est obligatoire."),
     ];
     for (val, msg) in required {
         if val.trim().is_empty() {
@@ -423,7 +443,8 @@ pub async fn update_exhibitor_brochure(
             revenue, starting_salary, public_email, public_phone, linkedin_url, instagram_url,
             logo_url, presentation, sought_profiles, recruitment_process, roles_offered,
             career_progression, abroad_positions, contract_types, other_contract_type,
-            locations, contact_full_name, contact_email, contact_phone,
+            locations, contract_contact_full_name, contract_contact_email, contract_contact_phone,
+            contact_full_name, contact_email, contact_phone,
             booth_size, pitch_zone, speakers, updated_at
         )
         VALUES (
@@ -432,7 +453,8 @@ pub async fn update_exhibitor_brochure(
             ?14, ?15, ?16, ?17, ?18,
             ?19, ?20, ?21, ?22,
             ?23, ?24, ?25, ?26,
-            ?27, ?28, ?29, datetime('now')
+            ?27, ?28, ?29, ?30,
+            ?31, ?32, datetime('now')
         )
         ON CONFLICT(company_id) DO UPDATE SET
             custom_company_name = excluded.custom_company_name,
@@ -457,6 +479,9 @@ pub async fn update_exhibitor_brochure(
             contract_types = excluded.contract_types,
             other_contract_type = excluded.other_contract_type,
             locations = excluded.locations,
+            contract_contact_full_name = excluded.contract_contact_full_name,
+            contract_contact_email = excluded.contract_contact_email,
+            contract_contact_phone = excluded.contract_contact_phone,
             contact_full_name = excluded.contact_full_name,
             contact_email = excluded.contact_email,
             contact_phone = excluded.contact_phone,
@@ -489,6 +514,9 @@ pub async fn update_exhibitor_brochure(
     .bind(&contracts_json)
     .bind(&body.other_contract_type)
     .bind(&body.locations)
+    .bind(&body.contract_contact_full_name)
+    .bind(&body.contract_contact_email)
+    .bind(&body.contract_contact_phone)
     .bind(&body.contact_full_name)
     .bind(&body.contact_email)
     .bind(&body.contact_phone)

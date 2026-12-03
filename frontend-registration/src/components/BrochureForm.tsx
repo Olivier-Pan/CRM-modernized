@@ -579,7 +579,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
       </section>
 
       {/* =====================================================================
-          03. VOTRE CONTACT ÉVÉNEMENT (INTERNE GENIUS UNIQUEMENT)
+          03. DESTINATAIRE DU CONTRAT (INTERNE GENIUS UNIQUEMENT)
          ===================================================================== */}
       <section className="card">
         <div className="card-header">
@@ -594,63 +594,66 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
 
         <div className="form-stack">
           <div className="field-group">
-            <label className="field-label" htmlFor="contact_full_name">
+            <label className="field-label" htmlFor="contract_contact_full_name">
               Nom et Prénom<span className="field-required">*</span>
             </label>
             <input
-              id="contact_full_name"
+              id="contract_contact_full_name"
               type="text"
-              className={`input ${errors.contact_full_name ? 'input--error' : ''}`}
+              className={`input ${errors.contract_contact_full_name ? 'input--error' : ''}`}
               placeholder="Ex. Camille Martin"
-              value={data.contact_full_name}
+              value={data.contract_contact_full_name}
               disabled={disabled}
-              onChange={(e) => update('contact_full_name', e.target.value)}
+              onChange={(e) => update('contract_contact_full_name', e.target.value)}
             />
-            {errors.contact_full_name && (
-              <span className="field-error">{errors.contact_full_name}</span>
+            {errors.contract_contact_full_name && (
+              <span className="field-error">{errors.contract_contact_full_name}</span>
             )}
           </div>
 
           <div className="form-grid-2">
             <div className="field-group">
-              <label className="field-label" htmlFor="contact_email">
+              <label className="field-label" htmlFor="contract_contact_email">
                 Mail<span className="field-required">*</span>
               </label>
               <input
-                id="contact_email"
+                id="contract_contact_email"
                 type="email"
-                className={`input ${errors.contact_email ? 'input--error' : ''}`}
+                className={`input ${errors.contract_contact_email ? 'input--error' : ''}`}
                 placeholder="camille.martin@entreprise.fr"
-                value={data.contact_email}
+                value={data.contract_contact_email}
                 disabled={disabled}
-                onChange={(e) => update('contact_email', e.target.value)}
+                onChange={(e) => update('contract_contact_email', e.target.value)}
               />
-              {errors.contact_email && (
-                <span className="field-error">{errors.contact_email}</span>
+              {errors.contract_contact_email && (
+                <span className="field-error">{errors.contract_contact_email}</span>
               )}
             </div>
 
             <div className="field-group">
-              <label className="field-label" htmlFor="contact_phone">
+              <label className="field-label" htmlFor="contract_contact_phone">
                 Téléphone<span className="field-required">*</span>
               </label>
               <input
-                id="contact_phone"
+                id="contract_contact_phone"
                 type="tel"
-                className={`input ${errors.contact_phone ? 'input--error' : ''}`}
+                className={`input ${errors.contract_contact_phone ? 'input--error' : ''}`}
                 placeholder="06 12 34 56 78"
-                value={data.contact_phone}
+                value={data.contract_contact_phone}
                 disabled={disabled}
-                onChange={(e) => update('contact_phone', e.target.value)}
+                onChange={(e) => update('contract_contact_phone', e.target.value)}
               />
-              {errors.contact_phone && (
-                <span className="field-error">{errors.contact_phone}</span>
+              {errors.contract_contact_phone && (
+                <span className="field-error">{errors.contract_contact_phone}</span>
               )}
             </div>
           </div>
         </div>
       </section>
-      
+
+      {/* =====================================================================
+          04. CONTACT INTERNE (INTERNE GENIUS UNIQUEMENT)
+         ===================================================================== */}
       <section className="card">
         <div className="card-header">
           <span className="section-index">04</span>
@@ -722,7 +725,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
       </section>
 
       {/* =====================================================================
-          04. STAND & ZONE DE PITCH (LOGISTIQUE GENIUS)
+          05. STAND & ZONE DE PITCH (LOGISTIQUE GENIUS)
          ===================================================================== */}
       <section className="card">
         <div className="card-header">
@@ -764,16 +767,16 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
           </div>
 
           <div className="field-group">
-           <label className="field-label">
-             J'aimerais participer à la zone de pitch sur un créneau de 10 minutes{' '}
-             <span style={{ fontWeight: 500, color: 'var(--text-muted)' }}>
-               (dans la limite des places disponibles)
-             </span>
-           </label>
-           <span className="field-hint" style={{ display: 'block', marginBottom: 6 }}>
-             Sous réserve de disponibilité des créneaux le jour du forum.
-           </span>
-           <div className="inline-radio-group">
+            <label className="field-label">
+              J'aimerais participer à la zone de pitch sur un créneau de 10 minutes{' '}
+              <span style={{ fontWeight: 500, color: 'var(--text-muted)' }}>
+                (dans la limite des places disponibles)
+              </span>
+            </label>
+            <span className="field-hint" style={{ display: 'block', marginBottom: 6 }}>
+              Sous réserve de disponibilité des créneaux le jour du forum.
+            </span>
+            <div className="inline-radio-group">
               {[
                 { label: 'Oui', val: true },
                 { label: 'Non', val: false },
@@ -800,7 +803,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
       </section>
 
       {/* =====================================================================
-          05. INTERVENANTS PRÉSENTS LE JOUR DU FORUM (INTERNE GENIUS)
+          06. INTERVENANTS PRÉSENTS LE JOUR DU FORUM (INTERNE GENIUS)
          ===================================================================== */}
       <section className="card">
         <div className="card-header">

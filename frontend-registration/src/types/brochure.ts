@@ -43,16 +43,21 @@ export interface BrochureFormData {
   other_contract_type: string;
   locations: string;
 
-  // 03. Votre contact événement (interne Genius uniquement)
+  // 03. Destinataire du contrat (interne Genius uniquement)
+  contract_contact_full_name: string;
+  contract_contact_email: string;
+  contract_contact_phone: string;
+
+  // 04. Contact interne (interne Genius uniquement)
   contact_full_name: string;
   contact_email: string;
   contact_phone: string;
 
-  // 04. Stand & Zone de pitch (interne Genius uniquement)
+  // 05. Stand & Zone de pitch (interne Genius uniquement)
   booth_size: BoothSize;
   pitch_zone: boolean | null;
 
-  // 05. Intervenants présents le jour du forum (interne Genius uniquement)
+  // 06. Intervenants présents le jour du forum (interne Genius uniquement)
   speakers: BrochureSpeaker[];
 
   // Métadonnées backend
