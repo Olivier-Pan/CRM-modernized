@@ -585,10 +585,9 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
         <div className="card-header">
           <span className="section-index">03</span>
           <div>
-            <h2>Votre contact pour l'organisation</h2>
+            <h2>Destinataire du contrat</h2>
             <p className="card-header__desc">
-              Usage interne Genius uniquement (non publié dans la brochure) pour échanger sur
-              l'événement.
+              Usage interne Genius uniquement (non publié dans la brochure).
             </p>
           </div>
         </div>
@@ -739,8 +738,8 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
           <div>
             <h2>Intervenants présents le jour du forum</h2>
             <p className="card-header__desc">
-              Indiquez les personnes qui représenteront votre entreprise le jour J (badges et accueil,
-              jusqu'à {MAX_SPEAKERS} intervenants).
+              Indiquez les personnes qui représenteront votre entreprise le jour J.
+              Nous vous conseillons 2 intervenants pour un stand classique et 4 pour un stand premium. Vous pourrez modifier ces informations jusqu'à 48h avant le forum.
             </p>
           </div>
         </div>
