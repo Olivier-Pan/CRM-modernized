@@ -1,0 +1,109 @@
+.page {
+  max-width: 880px;
+  transition: margin-right 0.2s ease;
+}
+
+@media (min-width: 1260px) {
+  .pageWithDrawer {
+    margin-right: 452px;
+  }
+}
+
+.loadingWrap {
+  padding-top: 20px;
+}
+
+.errorBox {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--status-danger-bg);
+  border: 1px solid var(--status-danger-border);
+  color: var(--status-danger-text);
+  font-size: 13.5px;
+}
+
+.backRow {
+  margin-bottom: 14px;
+}
+
+.backBtn {
+  padding-left: 6px;
+  padding-right: 10px;
+}
+
+.headerWrap {
+  margin-bottom: 18px;
+}
+
+.navRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.tabBar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.tab:hover {
+  color: var(--text-primary);
+}
+
+.tabActive {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.tabSubtle {
+  color: var(--text-tertiary);
+}
+
+.tabSubtle:hover {
+  color: var(--text-secondary);
+}
+
+.tabHighlighted {
+  color: var(--accent-text);
+}
+
+.activeDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.footer {
+  margin-top: 28px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
