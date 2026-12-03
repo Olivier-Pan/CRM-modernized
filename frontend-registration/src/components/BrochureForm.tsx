@@ -650,13 +650,152 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
           </div>
         </div>
       </section>
+      
+      <section className="card">
+        <div className="card-header">
+          <span className="section-index">04</span>
+          <div>
+            <h2>Contact interne</h2>
+            <p className="card-header__desc">
+              Usage interne Genius uniquement (non publié dans la brochure) pour coordonner les informations entre votre entreprise et GeniusCS.
+            </p>
+          </div>
+        </div>
 
+        <div className="form-stack">
+          <div className="field-group">
+            <label className="field-label" htmlFor="contact_full_name">
+              Nom et Prénom<span className="field-required">*</span>
+            </label>
+            <input
+              id="contact_full_name"
+              type="text"
+              className={`input ${errors.contact_full_name ? 'input--error' : ''}`}
+              placeholder="Ex. Camille Martin"
+              value={data.contact_full_name}
+              disabled={disabled}
+              onChange={(e) => update('contact_full_name', e.target.value)}
+            />
+            {errors.contact_full_name && (
+              <span className="field-error">{errors.contact_full_name}</span>
+            )}
+          </div>
+
+          <div className="form-grid-2">
+            <div className="field-group">
+              <label className="field-label" htmlFor="contact_email">
+                Mail<span className="field-required">*</span>
+              </label>
+              <input
+                id="contact_email"
+                type="email"
+                className={`input ${errors.contact_email ? 'input--error' : ''}`}
+                placeholder="camille.martin@entreprise.fr"
+                value={data.contact_email}
+                disabled={disabled}
+                onChange={(e) => update('contact_email', e.target.value)}
+              />
+              {errors.contact_email && (
+                <span className="field-error">{errors.contact_email}</span>
+              )}
+            </div>
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="contact_phone">
+                Téléphone<span className="field-required">*</span>
+              </label>
+              <input
+                id="contact_phone"
+                type="tel"
+                className={`input ${errors.contact_phone ? 'input--error' : ''}`}
+                placeholder="06 12 34 56 78"
+                value={data.contact_phone}
+                disabled={disabled}
+                onChange={(e) => update('contact_phone', e.target.value)}
+              />
+              {errors.contact_phone && (
+                <span className="field-error">{errors.contact_phone}</span>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="card">
+        <div className="card-header">
+          <span className="section-index">03</span>
+          <div>
+            <h2>Destinataire du contrat</h2>
+            <p className="card-header__desc">
+              Usage interne Genius uniquement (non publié dans la brochure).
+            </p>
+          </div>
+        </div>
+
+        <div className="form-stack">
+          <div className="field-group">
+            <label className="field-label" htmlFor="contact_full_name">
+              Nom et Prénom<span className="field-required">*</span>
+            </label>
+            <input
+              id="contact_full_name"
+              type="text"
+              className={`input ${errors.contact_full_name ? 'input--error' : ''}`}
+              placeholder="Ex. Camille Martin"
+              value={data.contact_full_name}
+              disabled={disabled}
+              onChange={(e) => update('contact_full_name', e.target.value)}
+            />
+            {errors.contact_full_name && (
+              <span className="field-error">{errors.contact_full_name}</span>
+            )}
+          </div>
+
+          <div className="form-grid-2">
+            <div className="field-group">
+              <label className="field-label" htmlFor="contact_email">
+                Mail<span className="field-required">*</span>
+              </label>
+              <input
+                id="contact_email"
+                type="email"
+                className={`input ${errors.contact_email ? 'input--error' : ''}`}
+                placeholder="camille.martin@entreprise.fr"
+                value={data.contact_email}
+                disabled={disabled}
+                onChange={(e) => update('contact_email', e.target.value)}
+              />
+              {errors.contact_email && (
+                <span className="field-error">{errors.contact_email}</span>
+              )}
+            </div>
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="contact_phone">
+                Téléphone<span className="field-required">*</span>
+              </label>
+              <input
+                id="contact_phone"
+                type="tel"
+                className={`input ${errors.contact_phone ? 'input--error' : ''}`}
+                placeholder="06 12 34 56 78"
+                value={data.contact_phone}
+                disabled={disabled}
+                onChange={(e) => update('contact_phone', e.target.value)}
+              />
+              {errors.contact_phone && (
+                <span className="field-error">{errors.contact_phone}</span>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
       {/* =====================================================================
           04. STAND & ZONE DE PITCH (LOGISTIQUE GENIUS)
          ===================================================================== */}
       <section className="card">
         <div className="card-header">
-          <span className="section-index">04</span>
+          <span className="section-index">05</span>
           <div>
             <h2>Stand & Zone de pitch</h2>
             <p className="card-header__desc">
@@ -734,7 +873,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
          ===================================================================== */}
       <section className="card">
         <div className="card-header">
-          <span className="section-index">05</span>
+          <span className="section-index">06</span>
           <div>
             <h2>Intervenants présents le jour du forum</h2>
             <p className="card-header__desc">
