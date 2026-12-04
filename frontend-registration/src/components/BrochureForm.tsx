@@ -111,6 +111,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
               Informations publiées dans la brochure officielle distribuée aux étudiants.
             </p>
           </div>
+          <span className="section-badge--optional">Facultatif</span>
         </div>
 
         <div className="form-stack">
@@ -118,7 +119,8 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <div className="label-row">
                 <label className="field-label">
-                  Nom enregistré au forum<span className="field-required">*</span>
+                  Nom enregistré au forum
+                  <span className="required-pill">Obligatoire *</span>
                 </label>
               </div>
               <input
@@ -134,7 +136,8 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <div className="label-row">
                 <label className="field-label" htmlFor="custom_company_name">
-                  Autre nom d'affichage (facultatif)
+                  Autre nom d'affichage
+                  <span className="optional-pill">Facultatif</span>
                 </label>
               </div>
               <input
@@ -159,57 +162,58 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
           <div className="form-grid-2">
             <div className="field-group">
               <label className="field-label" htmlFor="sector">
-                Secteur d'activité<span className="field-required">*</span>
+                Secteur d'activité
+                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="sector"
                 type="text"
-                className={`input ${errors.sector ? 'input--error' : ''}`}
+                className="input"
                 placeholder="Ex. Conseil en stratégie, DeepTech, Finance..."
                 value={data.sector}
                 disabled={disabled}
                 onChange={(e) => update('sector', e.target.value)}
               />
-              {errors.sector && <span className="field-error">{errors.sector}</span>}
             </div>
 
             <div className="field-group">
               <label className="field-label" htmlFor="website">
-                Site web<span className="field-required">*</span>
+                Site web
+                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="website"
                 type="url"
-                className={`input ${errors.website ? 'input--error' : ''}`}
+                className="input"
                 placeholder="https://www.votre-entreprise.fr"
                 value={data.website}
                 disabled={disabled}
                 onChange={(e) => update('website', e.target.value)}
               />
-              {errors.website && <span className="field-error">{errors.website}</span>}
             </div>
           </div>
 
           <div className="form-grid-2">
             <div className="field-group">
               <label className="field-label" htmlFor="headcount">
-                Effectif<span className="field-required">*</span>
+                Effectif
+                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="headcount"
                 type="text"
-                className={`input ${errors.headcount ? 'input--error' : ''}`}
+                className="input"
                 placeholder="Ex. 45 collaborateurs / 12 000 dans le monde"
                 value={data.headcount}
                 disabled={disabled}
                 onChange={(e) => update('headcount', e.target.value)}
               />
-              {errors.headcount && <span className="field-error">{errors.headcount}</span>}
             </div>
 
             <div className="field-group">
               <label className="field-label" htmlFor="founded_year">
                 Année de création
+                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="founded_year"
@@ -225,24 +229,25 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
 
           <div className="field-group">
             <label className="field-label" htmlFor="address">
-              Adresse<span className="field-required">*</span>
+              Adresse
+              <span className="optional-pill">Facultatif</span>
             </label>
             <input
               id="address"
               type="text"
-              className={`input ${errors.address ? 'input--error' : ''}`}
+              className="input"
               placeholder="Ex. 24 rue du Sentier, 75002 Paris"
               value={data.address}
               disabled={disabled}
               onChange={(e) => update('address', e.target.value)}
             />
-            {errors.address && <span className="field-error">{errors.address}</span>}
           </div>
 
           <div className="form-grid-2">
             <div className="field-group">
               <label className="field-label" htmlFor="revenue">
                 Chiffre d'affaires
+                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="revenue"
@@ -258,6 +263,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="starting_salary">
                 Salaire à l'embauche
+                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="starting_salary"
@@ -275,6 +281,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="public_email">
                 Mail de contact (candidatures / renseignements)
+                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="public_email"
@@ -290,6 +297,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="public_phone">
                 Téléphone (candidatures / renseignements)
+                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="public_phone"
@@ -307,6 +315,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="linkedin_url">
                 LinkedIn
+                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="linkedin_url"
@@ -322,6 +331,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="instagram_url">
                 Instagram
+                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="instagram_url"
@@ -337,7 +347,10 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
 
           {/* Upload Logo HD */}
           <div className="field-group">
-            <label className="field-label">Logo haute définition (PNG transparent ou SVG recommandé)</label>
+            <label className="field-label">
+              Logo haute définition (PNG transparent ou SVG recommandé)
+              <span className="optional-pill">Facultatif</span>
+            </label>
             {!disabled && (
               <label
                 className={`dropzone ${dragOver ? 'dropzone--active' : ''}`}
@@ -399,13 +412,15 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
               Contenu éditorial présenté aux élèves-ingénieurs sur votre fiche brochure.
             </p>
           </div>
+          <span className="section-badge--optional">Facultatif</span>
         </div>
 
         <div className="form-stack">
           <div className="field-group">
             <div className="label-row">
               <label className="field-label" htmlFor="presentation">
-                Présentation de l'entreprise<span className="field-required">*</span>
+                Présentation de l'entreprise
+                <span className="optional-pill">Facultatif</span>
               </label>
               <span
                 className={`char-counter ${
@@ -419,13 +434,12 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
               id="presentation"
               rows={5}
               maxLength={1000}
-              className={`textarea ${errors.presentation ? 'textarea--error' : ''}`}
+              className="textarea"
               placeholder="Décrivez votre activité, votre mission, vos projets phares et votre culture d'entreprise..."
               value={data.presentation}
               disabled={disabled}
               onChange={(e) => update('presentation', e.target.value)}
             />
-            {errors.presentation && <span className="field-error">{errors.presentation}</span>}
           </div>
 
           <div className="field-group">
@@ -593,11 +607,15 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
               Usage interne Genius uniquement (non publié dans la brochure).
             </p>
           </div>
+          <span className="section-badge--contract">Requis pour le contrat</span>
         </div>
 
         <div className="form-stack">
-          <div className="field-group">
-            <label className="field-label">Statut de l'entreprise</label>
+          <div className="field-group" id="brochure_company_status" tabIndex={-1}>
+            <label className="field-label">
+              Statut de l'entreprise
+              <span className="required-pill">Obligatoire *</span>
+            </label>
             <div className="form-grid-2">
               {(Object.keys(COMPANY_STATUS_LABELS) as Exclude<CompanyStatus, ''>[]).map((st) => {
                 const selected = data.company_status === st;
@@ -623,12 +641,16 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
                 );
               })}
             </div>
+            {errors.company_status && (
+              <span className="field-error">{errors.company_status}</span>
+            )}
           </div>
 
           <div className="form-grid-2">
             <div className="field-group">
               <label className="field-label" htmlFor="contract_contact_full_name">
-                Nom et Prénom<span className="field-required">*</span>
+                Nom et Prénom
+                <span className="required-pill">Obligatoire *</span>
               </label>
               <input
                 id="contract_contact_full_name"
@@ -647,23 +669,28 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="contract_contact_role">
                 Fonction / Poste
+                <span className="required-pill">Obligatoire *</span>
               </label>
               <input
                 id="contract_contact_role"
                 type="text"
-                className="input"
+                className={`input ${errors.contract_contact_role ? 'input--error' : ''}`}
                 placeholder="Ex. Campus Manager, DRH..."
                 value={data.contract_contact_role}
                 disabled={disabled}
                 onChange={(e) => update('contract_contact_role', e.target.value)}
               />
+              {errors.contract_contact_role && (
+                <span className="field-error">{errors.contract_contact_role}</span>
+              )}
             </div>
           </div>
 
           <div className="form-grid-2">
             <div className="field-group">
               <label className="field-label" htmlFor="contract_contact_email">
-                Mail<span className="field-required">*</span>
+                Mail
+                <span className="required-pill">Obligatoire *</span>
               </label>
               <input
                 id="contract_contact_email"
@@ -681,7 +708,8 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
 
             <div className="field-group">
               <label className="field-label" htmlFor="contract_contact_phone">
-                Téléphone<span className="field-required">*</span>
+                Téléphone
+                <span className="required-pill">Obligatoire *</span>
               </label>
               <input
                 id="contract_contact_phone"
@@ -701,13 +729,14 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
           <div className="form-grid-2">
             <div className="field-group">
               <label className="field-label" htmlFor="billing_legal_name">
-                Raison sociale légale (si différente)
+                Raison sociale légale
+                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="billing_legal_name"
                 type="text"
                 className="input"
-                placeholder="Ex. Entreprise SAS"
+                placeholder="Ex. Entreprise SAS (si différente)"
                 value={data.billing_legal_name}
                 disabled={disabled}
                 onChange={(e) => update('billing_legal_name', e.target.value)}
@@ -716,7 +745,8 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
 
             <div className="field-group">
               <label className="field-label" htmlFor="billing_address">
-                Adresse de facturation (si différente)
+                Adresse de facturation
+                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="billing_address"
@@ -744,31 +774,31 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
               Usage interne Genius uniquement (non publié dans la brochure) pour coordonner les informations entre votre entreprise et GeniusCS.
             </p>
           </div>
+          <span className="section-badge--optional">Facultatif</span>
         </div>
 
         <div className="form-stack">
           <div className="field-group">
             <label className="field-label" htmlFor="contact_full_name">
-              Nom et Prénom<span className="field-required">*</span>
+              Nom et Prénom
+              <span className="optional-pill">Facultatif</span>
             </label>
             <input
               id="contact_full_name"
               type="text"
-              className={`input ${errors.contact_full_name ? 'input--error' : ''}`}
+              className="input"
               placeholder="Ex. Camille Martin"
               value={data.contact_full_name}
               disabled={disabled}
               onChange={(e) => update('contact_full_name', e.target.value)}
             />
-            {errors.contact_full_name && (
-              <span className="field-error">{errors.contact_full_name}</span>
-            )}
           </div>
 
           <div className="form-grid-2">
             <div className="field-group">
               <label className="field-label" htmlFor="contact_email">
-                Mail<span className="field-required">*</span>
+                Mail
+                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="contact_email"
@@ -786,20 +816,18 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
 
             <div className="field-group">
               <label className="field-label" htmlFor="contact_phone">
-                Téléphone<span className="field-required">*</span>
+                Téléphone
+                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="contact_phone"
                 type="tel"
-                className={`input ${errors.contact_phone ? 'input--error' : ''}`}
+                className="input"
                 placeholder="06 12 34 56 78"
                 value={data.contact_phone}
                 disabled={disabled}
                 onChange={(e) => update('contact_phone', e.target.value)}
               />
-              {errors.contact_phone && (
-                <span className="field-error">{errors.contact_phone}</span>
-              )}
             </div>
           </div>
         </div>
@@ -817,11 +845,15 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
               Vos besoins logistiques pour le jour du forum (usage interne Genius).
             </p>
           </div>
+          <span className="section-badge--contract">Requis pour le contrat</span>
         </div>
 
         <div className="form-stack">
-          <div className="field-group">
-            <label className="field-label">Taille du stand souhaitée</label>
+          <div className="field-group" id="brochure_booth_size" tabIndex={-1}>
+            <label className="field-label">
+              Taille du stand souhaitée
+              <span className="required-pill">Obligatoire *</span>
+            </label>
             <div className="form-stack" style={{ gap: 10 }}>
               {(Object.keys(BOOTH_LABELS) as Exclude<BoothSize, ''>[]).map((size) => {
                 const selected = data.booth_size === size;
@@ -852,6 +884,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
                 );
               })}
             </div>
+            {errors.booth_size && <span className="field-error">{errors.booth_size}</span>}
           </div>
 
           <div className="field-group">
@@ -860,6 +893,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
               <span style={{ fontWeight: 500, color: 'var(--text-muted)' }}>
                 (dans la limite des places disponibles)
               </span>
+              <span className="optional-pill">Facultatif</span>
             </label>
             <span className="field-hint" style={{ display: 'block', marginBottom: 6 }}>
               Sous réserve de disponibilité des créneaux le jour du forum.
@@ -903,6 +937,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
               Nous vous conseillons 2 intervenants pour un stand classique et 4 pour un stand premium. Vous pourrez modifier ces informations jusqu'à 48h avant le forum.
             </p>
           </div>
+          <span className="section-badge--optional">Facultatif</span>
         </div>
 
         <div className="form-stack">

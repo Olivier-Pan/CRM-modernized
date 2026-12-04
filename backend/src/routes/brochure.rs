@@ -267,12 +267,6 @@ pub async fn register_exhibitor(
     if company_name.is_empty() {
         return Err((StatusCode::BAD_REQUEST, "Le nom de l'entreprise est obligatoire.".to_string()));
     }
-    if sector.is_empty() {
-        return Err((StatusCode::BAD_REQUEST, "Le secteur d'activité est obligatoire.".to_string()));
-    }
-    if website.is_empty() {
-        return Err((StatusCode::BAD_REQUEST, "Le site web est obligatoire.".to_string()));
-    }
     if !["pme", "large"].contains(&company_status) {
         return Err((StatusCode::BAD_REQUEST, "Veuillez préciser le statut de votre entreprise (Startup / PME ou Grand Groupe).".to_string()));
     }
@@ -285,10 +279,7 @@ pub async fn register_exhibitor(
     if !is_valid_email(contract_email) {
         return Err((StatusCode::BAD_REQUEST, "Le format de l'email du destinataire du contrat est invalide.".to_string()));
     }
-    if internal_name.is_empty() || internal_email.is_empty() || internal_phone.is_empty() {
-        return Err((StatusCode::BAD_REQUEST, "Tous les champs du contact interne sont obligatoires.".to_string()));
-    }
-    if !is_valid_email(&internal_email) {
+    if !internal_email.is_empty() && !is_valid_email(&internal_email) {
         return Err((StatusCode::BAD_REQUEST, "Le format de l'email du contact interne est invalide.".to_string()));
     }
     if !payload.accepted_terms {
@@ -351,9 +342,9 @@ pub async fn register_exhibitor(
     .bind(&company_id)
     .bind(&active_edition_id)
     .bind(company_name)
-    .bind(sector)
+    .bind(if sector.is_empty() { None } else { Some(sector) })
     .bind(size_label)
-    .bind(website)
+    .bind(if website.is_empty() { None } else { Some(website) })
     .bind(&company_password)
     .bind(if billing_legal_name.is_empty() { None } else { Some(billing_legal_name) })
     .bind(booth_size)
@@ -361,33 +352,35 @@ pub async fn register_exhibitor(
     .await
     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
-    // Contact principal = contact interne de coordination
-    let (internal_first, internal_last) = split_full_name(&internal_name);
-    sqlx::query(
-        r#"
-        INSERT INTO contacts (id, company_id, contact_type, first_name, last_name, email, phone, is_primary)
-        VALUES (?1, ?2, 'person', ?3, ?4, ?5, ?6, 1)
-        "#,
-    )
-    .bind(Uuid::new_v4().to_string())
-    .bind(&company_id)
-    .bind(&internal_first)
-    .bind(&internal_last)
-    .bind(&internal_email)
-    .bind(&internal_phone)
-    .execute(&mut *tx)
-    .await
-    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
-
-    // Contact secondaire = destinataire du contrat (si différent du contact interne)
+    let has_internal = !internal_name.is_empty() || !internal_email.is_empty() || !internal_phone.is_empty();
     let same_person = internal_email.eq_ignore_ascii_case(contract_email)
         && internal_name.eq_ignore_ascii_case(contract_name);
-    if !same_person {
+
+    if has_internal {
+        let (internal_first, internal_last) = split_full_name(&internal_name);
+        sqlx::query(
+            r#"
+            INSERT INTO contacts (id, company_id, contact_type, first_name, last_name, email, phone, is_primary)
+            VALUES (?1, ?2, 'person', ?3, ?4, ?5, ?6, 1)
+            "#,
+        )
+        .bind(Uuid::new_v4().to_string())
+        .bind(&company_id)
+        .bind(&internal_first)
+        .bind(&internal_last)
+        .bind(if internal_email.is_empty() { None } else { Some(&internal_email) })
+        .bind(if internal_phone.is_empty() { None } else { Some(&internal_phone) })
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    }
+
+    if !has_internal || !same_person {
         let (contract_first, contract_last) = split_full_name(contract_name);
         sqlx::query(
             r#"
             INSERT INTO contacts (id, company_id, contact_type, first_name, last_name, email, phone, is_primary)
-            VALUES (?1, ?2, 'person', ?3, ?4, ?5, ?6, 0)
+            VALUES (?1, ?2, 'person', ?3, ?4, ?5, ?6, ?7)
             "#,
         )
         .bind(Uuid::new_v4().to_string())
@@ -396,6 +389,7 @@ pub async fn register_exhibitor(
         .bind(&contract_last)
         .bind(contract_email)
         .bind(contract_phone)
+        .bind(if has_internal { 0 } else { 1 })
         .execute(&mut *tx)
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
@@ -744,17 +738,12 @@ pub async fn update_exhibitor_brochure(
     }
 
     let required = [
-        (&body.sector, "Le secteur d'activité est obligatoire."),
-        (&body.website, "Le site web est obligatoire."),
-        (&body.headcount, "L'effectif est obligatoire."),
-        (&body.address, "L'adresse est obligatoire."),
-        (&body.presentation, "La présentation est obligatoire."),
+        (&body.company_status, "Le statut de l'entreprise est obligatoire."),
+        (&body.booth_size, "La formule de stand est obligatoire."),
         (&body.contract_contact_full_name, "Le destinataire du contrat est obligatoire."),
+        (&body.contract_contact_role, "La fonction du destinataire du contrat est obligatoire."),
         (&body.contract_contact_email, "Le mail du destinataire du contrat est obligatoire."),
         (&body.contract_contact_phone, "Le téléphone du destinataire du contrat est obligatoire."),
-        (&body.contact_full_name, "Le contact interne est obligatoire."),
-        (&body.contact_email, "Le mail du contact interne est obligatoire."),
-        (&body.contact_phone, "Le téléphone du contact interne est obligatoire."),
     ];
     for (val, msg) in required {
         if val.trim().is_empty() {

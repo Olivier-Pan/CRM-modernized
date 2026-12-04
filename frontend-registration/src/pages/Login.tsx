@@ -89,7 +89,29 @@ export const Login: React.FC = () => {
 
         <div
           style={{
-            marginTop: 18,
+            marginTop: 16,
+            padding: '10px 12px',
+            borderRadius: 8,
+            background: 'var(--bg-subtle)',
+            border: '1px solid var(--border-subtle)',
+            fontSize: '0.82rem',
+            lineHeight: 1.45,
+            color: 'var(--text-secondary)',
+            textAlign: 'center',
+          }}
+        >
+          Vous avez oublié vos codes d'accès ? Contactez{' '}
+          <a
+            href="mailto:olivier.pan@student-cs.fr"
+            style={{ color: 'var(--accent)', fontWeight: 600 }}
+          >
+            olivier.pan@student-cs.fr
+          </a>
+        </div>
+
+        <div
+          style={{
+            marginTop: 16,
             paddingTop: 16,
             borderTop: '1px solid var(--border-subtle)',
             display: 'flex',
@@ -104,13 +126,6 @@ export const Login: React.FC = () => {
           <Link to="/register" className="btn btn-secondary btn-full">
             Inscrire mon entreprise
           </Link>
-        </div>
-
-        <div className="login-card__footer">
-          <span>Un problème d'accès ?</span>
-          <a href="mailto:contact@genius-cs.fr" style={{ color: 'var(--accent)', fontWeight: 500 }}>
-            contact@genius-cs.fr
-          </a>
         </div>
       </div>
     </main>

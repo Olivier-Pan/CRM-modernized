@@ -53,6 +53,41 @@ const INITIAL_STATE: RegisterState = {
   website_confirm: '',
 };
 
+const FIELD_TARGETS: Array<{
+  key: keyof RegisterState;
+  label: string;
+  targetId: string;
+}> = [
+  { key: 'company_name', label: "Nom de l'entreprise", targetId: 'reg_company_name' },
+  { key: 'company_status', label: "Statut de l'entreprise", targetId: 'reg_company_status' },
+  { key: 'booth_size', label: 'Formule de stand', targetId: 'reg_booth_size' },
+  {
+    key: 'contract_contact_full_name',
+    label: 'Nom et prénom du destinataire du contrat',
+    targetId: 'reg_contract_name',
+  },
+  {
+    key: 'contract_contact_role',
+    label: 'Fonction / poste du destinataire du contrat',
+    targetId: 'reg_contract_role',
+  },
+  {
+    key: 'contract_contact_email',
+    label: 'Email du destinataire du contrat',
+    targetId: 'reg_contract_email',
+  },
+  {
+    key: 'contract_contact_phone',
+    label: 'Téléphone du destinataire du contrat',
+    targetId: 'reg_contract_phone',
+  },
+  {
+    key: 'accepted_terms',
+    label: 'Confirmation de la demande de participation',
+    targetId: 'reg_accepted_terms',
+  },
+];
+
 export const Register: React.FC = () => {
   const [form, setForm] = useState<RegisterState>(INITIAL_STATE);
   const [errors, setErrors] = useState<Partial<Record<keyof RegisterState, string>>>({});
@@ -63,14 +98,20 @@ export const Register: React.FC = () => {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
+  const completedRequiredCount = FIELD_TARGETS.filter(({ key }) => {
+    const val = form[key];
+    if (typeof val === 'boolean') return val;
+    return typeof val === 'string' && val.trim().length > 0;
+  }).length;
+
   const validate = (): boolean => {
     const next: Partial<Record<keyof RegisterState, string>> = {};
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!form.company_name.trim()) next.company_name = "Le nom de l'entreprise est obligatoire.";
-    if (!form.sector.trim()) next.sector = "Le secteur d'activité est obligatoire.";
-    if (!form.website.trim()) next.website = 'Le site web est obligatoire.';
-    if (!form.company_status) next.company_status = 'Veuillez sélectionner le statut de votre entreprise.';
+    if (!form.company_status) {
+      next.company_status = 'Veuillez sélectionner le statut de votre entreprise.';
+    }
     if (!form.booth_size) next.booth_size = 'Veuillez choisir une formule de stand.';
 
     if (!form.contract_contact_full_name.trim()) {
@@ -88,18 +129,12 @@ export const Register: React.FC = () => {
       next.contract_contact_phone = 'Le téléphone du signataire est obligatoire.';
     }
 
-    if (!form.same_as_contract_contact) {
-      if (!form.contact_full_name.trim()) {
-        next.contact_full_name = 'Le nom et prénom du contact interne sont obligatoires.';
-      }
-      if (!form.contact_email.trim()) {
-        next.contact_email = "L'email du contact interne est obligatoire.";
-      } else if (!emailRegex.test(form.contact_email.trim())) {
-        next.contact_email = "Format d'email invalide.";
-      }
-      if (!form.contact_phone.trim()) {
-        next.contact_phone = 'Le téléphone du contact interne est obligatoire.';
-      }
+    if (
+      !form.same_as_contract_contact &&
+      form.contact_email.trim() &&
+      !emailRegex.test(form.contact_email.trim())
+    ) {
+      next.contact_email = "Format d'email invalide.";
     }
 
     if (!form.accepted_terms) {
@@ -110,12 +145,23 @@ export const Register: React.FC = () => {
     return Object.keys(next).length === 0;
   };
 
+  const jumpToField = (targetId: string) => {
+    const el = document.getElementById(targetId);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if ('focus' in el && typeof (el as HTMLElement).focus === 'function') {
+      (el as HTMLElement).focus();
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBannerError(null);
 
     if (!validate()) {
-      setBannerError('Certains champs obligatoires (*) sont manquants ou invalides.');
+      setBannerError(
+        'Veuillez compléter les champs obligatoires pour le contrat indiqués ci-dessous :'
+      );
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -160,6 +206,8 @@ export const Register: React.FC = () => {
     }
   };
 
+  const missingTargets = FIELD_TARGETS.filter((t) => Boolean(errors[t.key]));
+
   return (
     <>
       <header className="portal-header">
@@ -180,22 +228,51 @@ export const Register: React.FC = () => {
       <main className="portal-container" style={{ maxWidth: 820 }}>
         <div
           className="portal-banner"
-          style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}
+          style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10 }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <strong style={{ fontSize: '1.05rem' }}>
               Inscrire votre entreprise au Forum NovaTech
             </strong>
-            <span className="badge badge--accent">Inscription rapide · 2 min</span>
+            <span className="badge badge--accent tabular">
+              {completedRequiredCount} / {FIELD_TARGETS.length} champs obligatoires remplis
+            </span>
           </div>
           <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-            Renseignez les informations essentielles ci-dessous pour enregistrer votre demande et générer immédiatement vos identifiants exposant. Vous pourrez compléter votre fiche brochure (présentation, offres, logo HD, intervenants) juste après ou plus tard.
+            Seuls les champs marqués <span className="required-pill">Obligatoire *</span> (nécessaires à l'établissement du contrat) sont requis pour valider votre inscription. Les autres informations sont facultatives et pourront être complétées plus tard.
           </p>
         </div>
 
         {bannerError && (
-          <div className="alert alert--error" style={{ marginBottom: 20 }} role="alert">
-            <span>{bannerError}</span>
+          <div
+            className="alert alert--error"
+            style={{ marginBottom: 20, flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}
+            role="alert"
+          >
+            <strong>{bannerError}</strong>
+            {missingTargets.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {missingTargets.map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => jumpToField(item.targetId)}
+                    style={{
+                      border: '1px solid #fca5a5',
+                      background: '#fff',
+                      color: '#b91c1c',
+                      borderRadius: 6,
+                      padding: '3px 9px',
+                      fontSize: '0.78rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    → {item.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -230,15 +307,17 @@ export const Register: React.FC = () => {
               <div>
                 <h2>Votre entreprise</h2>
                 <p className="card-header__desc">
-                  Informations générales de votre structure.
+                  Identification et statut tarifaire de votre structure.
                 </p>
               </div>
+              <span className="section-badge--contract">Requis pour le contrat</span>
             </div>
 
             <div className="form-stack">
               <div className="field-group">
                 <label className="field-label" htmlFor="reg_company_name">
-                  Nom de l'entreprise<span className="field-required">*</span>
+                  Nom de l'entreprise
+                  <span className="required-pill">Obligatoire *</span>
                 </label>
                 <input
                   id="reg_company_name"
@@ -252,43 +331,10 @@ export const Register: React.FC = () => {
                 {errors.company_name && <span className="field-error">{errors.company_name}</span>}
               </div>
 
-              <div className="form-grid-2">
-                <div className="field-group">
-                  <label className="field-label" htmlFor="reg_sector">
-                    Secteur d'activité<span className="field-required">*</span>
-                  </label>
-                  <input
-                    id="reg_sector"
-                    type="text"
-                    className={`input ${errors.sector ? 'input--error' : ''}`}
-                    placeholder="Ex. IA / DeepTech, Conseil, Finance..."
-                    value={form.sector}
-                    disabled={submitting}
-                    onChange={(e) => update('sector', e.target.value)}
-                  />
-                  {errors.sector && <span className="field-error">{errors.sector}</span>}
-                </div>
-
-                <div className="field-group">
-                  <label className="field-label" htmlFor="reg_website">
-                    Site web<span className="field-required">*</span>
-                  </label>
-                  <input
-                    id="reg_website"
-                    type="url"
-                    className={`input ${errors.website ? 'input--error' : ''}`}
-                    placeholder="https://www.votre-entreprise.fr"
-                    value={form.website}
-                    disabled={submitting}
-                    onChange={(e) => update('website', e.target.value)}
-                  />
-                  {errors.website && <span className="field-error">{errors.website}</span>}
-                </div>
-              </div>
-
-              <div className="field-group">
+              <div className="field-group" id="reg_company_status" tabIndex={-1}>
                 <label className="field-label">
-                  Statut de l'entreprise<span className="field-required">*</span>
+                  Statut de l'entreprise
+                  <span className="required-pill">Obligatoire *</span>
                 </label>
                 <div className="form-grid-2">
                   {(Object.keys(COMPANY_STATUS_LABELS) as Exclude<CompanyStatus, ''>[]).map(
@@ -321,6 +367,40 @@ export const Register: React.FC = () => {
                   <span className="field-error">{errors.company_status}</span>
                 )}
               </div>
+
+              <div className="form-grid-2">
+                <div className="field-group">
+                  <label className="field-label" htmlFor="reg_sector">
+                    Secteur d'activité
+                    <span className="optional-pill">Facultatif</span>
+                  </label>
+                  <input
+                    id="reg_sector"
+                    type="text"
+                    className="input"
+                    placeholder="Ex. IA / DeepTech, Conseil, Finance..."
+                    value={form.sector}
+                    disabled={submitting}
+                    onChange={(e) => update('sector', e.target.value)}
+                  />
+                </div>
+
+                <div className="field-group">
+                  <label className="field-label" htmlFor="reg_website">
+                    Site web
+                    <span className="optional-pill">Facultatif</span>
+                  </label>
+                  <input
+                    id="reg_website"
+                    type="url"
+                    className="input"
+                    placeholder="https://www.votre-entreprise.fr"
+                    value={form.website}
+                    disabled={submitting}
+                    onChange={(e) => update('website', e.target.value)}
+                  />
+                </div>
+              </div>
             </div>
           </section>
 
@@ -334,12 +414,14 @@ export const Register: React.FC = () => {
                   Tarifs indicatifs HT — confirmés lors de l'envoi de votre convention.
                 </p>
               </div>
+              <span className="section-badge--contract">Requis pour le contrat</span>
             </div>
 
             <div className="form-stack">
-              <div className="field-group">
+              <div className="field-group" id="reg_booth_size" tabIndex={-1}>
                 <label className="field-label">
-                  Formule de stand<span className="field-required">*</span>
+                  Formule de stand
+                  <span className="required-pill">Obligatoire *</span>
                 </label>
                 <div className="form-stack" style={{ gap: 10 }}>
                   {(Object.keys(BOOTH_LABELS) as Exclude<BoothSize, ''>[]).map((size) => {
@@ -377,6 +459,7 @@ export const Register: React.FC = () => {
               <div className="field-group">
                 <label className="field-label">
                   Souhaitez-vous participer à la zone de pitch (créneau de 10 min) ?
+                  <span className="optional-pill">Facultatif</span>
                 </label>
                 <span className="field-hint" style={{ display: 'block', marginBottom: 6 }}>
                   Sous réserve de disponibilité des créneaux le jour du forum.
@@ -417,13 +500,15 @@ export const Register: React.FC = () => {
                   Personne habilitée à recevoir et signer la convention de participation.
                 </p>
               </div>
+              <span className="section-badge--contract">Requis pour le contrat</span>
             </div>
 
             <div className="form-stack">
               <div className="form-grid-2">
                 <div className="field-group">
                   <label className="field-label" htmlFor="reg_contract_name">
-                    Nom et Prénom<span className="field-required">*</span>
+                    Nom et Prénom
+                    <span className="required-pill">Obligatoire *</span>
                   </label>
                   <input
                     id="reg_contract_name"
@@ -441,7 +526,8 @@ export const Register: React.FC = () => {
 
                 <div className="field-group">
                   <label className="field-label" htmlFor="reg_contract_role">
-                    Fonction / Poste<span className="field-required">*</span>
+                    Fonction / Poste
+                    <span className="required-pill">Obligatoire *</span>
                   </label>
                   <input
                     id="reg_contract_role"
@@ -461,7 +547,8 @@ export const Register: React.FC = () => {
               <div className="form-grid-2">
                 <div className="field-group">
                   <label className="field-label" htmlFor="reg_contract_email">
-                    Email<span className="field-required">*</span>
+                    Email
+                    <span className="required-pill">Obligatoire *</span>
                   </label>
                   <input
                     id="reg_contract_email"
@@ -479,7 +566,8 @@ export const Register: React.FC = () => {
 
                 <div className="field-group">
                   <label className="field-label" htmlFor="reg_contract_phone">
-                    Téléphone<span className="field-required">*</span>
+                    Téléphone
+                    <span className="required-pill">Obligatoire *</span>
                   </label>
                   <input
                     id="reg_contract_phone"
@@ -508,7 +596,7 @@ export const Register: React.FC = () => {
                   onChange={(e) => update('has_different_billing', e.target.checked)}
                 />
                 <span>
-                  Raison sociale légale ou adresse de facturation différente du nom commercial
+                  Raison sociale légale ou adresse de facturation différente (facultatif)
                 </span>
               </label>
 
@@ -517,6 +605,7 @@ export const Register: React.FC = () => {
                   <div className="field-group">
                     <label className="field-label" htmlFor="reg_billing_name">
                       Raison sociale légale
+                      <span className="optional-pill">Facultatif</span>
                     </label>
                     <input
                       id="reg_billing_name"
@@ -532,6 +621,7 @@ export const Register: React.FC = () => {
                   <div className="field-group">
                     <label className="field-label" htmlFor="reg_billing_address">
                       Adresse de facturation
+                      <span className="optional-pill">Facultatif</span>
                     </label>
                     <input
                       id="reg_billing_address"
@@ -558,6 +648,7 @@ export const Register: React.FC = () => {
                   Interlocuteur opérationnel avec l'équipe Genius CentraleSupélec.
                 </p>
               </div>
+              <span className="section-badge--optional">Facultatif</span>
             </div>
 
             <div className="form-stack">
@@ -579,26 +670,25 @@ export const Register: React.FC = () => {
                 <>
                   <div className="field-group">
                     <label className="field-label" htmlFor="reg_internal_name">
-                      Nom et Prénom<span className="field-required">*</span>
+                      Nom et Prénom
+                      <span className="optional-pill">Facultatif</span>
                     </label>
                     <input
                       id="reg_internal_name"
                       type="text"
-                      className={`input ${errors.contact_full_name ? 'input--error' : ''}`}
+                      className="input"
                       placeholder="Ex. Lucas Bernard"
                       value={form.contact_full_name}
                       disabled={submitting}
                       onChange={(e) => update('contact_full_name', e.target.value)}
                     />
-                    {errors.contact_full_name && (
-                      <span className="field-error">{errors.contact_full_name}</span>
-                    )}
                   </div>
 
                   <div className="form-grid-2">
                     <div className="field-group">
                       <label className="field-label" htmlFor="reg_internal_email">
-                        Email<span className="field-required">*</span>
+                        Email
+                        <span className="optional-pill">Facultatif</span>
                       </label>
                       <input
                         id="reg_internal_email"
@@ -616,20 +706,18 @@ export const Register: React.FC = () => {
 
                     <div className="field-group">
                       <label className="field-label" htmlFor="reg_internal_phone">
-                        Téléphone<span className="field-required">*</span>
+                        Téléphone
+                        <span className="optional-pill">Facultatif</span>
                       </label>
                       <input
                         id="reg_internal_phone"
                         type="tel"
-                        className={`input ${errors.contact_phone ? 'input--error' : ''}`}
+                        className="input"
                         placeholder="06 98 76 54 32"
                         value={form.contact_phone}
                         disabled={submitting}
                         onChange={(e) => update('contact_phone', e.target.value)}
                       />
-                      {errors.contact_phone && (
-                        <span className="field-error">{errors.contact_phone}</span>
-                      )}
                     </div>
                   </div>
                 </>
@@ -641,6 +729,8 @@ export const Register: React.FC = () => {
           <section className="card">
             <div className="form-stack">
               <label
+                id="reg_accepted_terms"
+                tabIndex={-1}
                 className={`choice-pill ${form.accepted_terms ? 'choice-pill--active' : ''}`}
               >
                 <input
@@ -651,7 +741,8 @@ export const Register: React.FC = () => {
                 />
                 <span>
                   Je confirme l'exactitude des informations et souhaite recevoir la convention de
-                  participation au forum NovaTech.<span className="field-required">*</span>
+                  participation au forum NovaTech.
+                  <span className="required-pill">Obligatoire *</span>
                 </span>
               </label>
               {errors.accepted_terms && (

@@ -50,27 +50,48 @@ const EMPTY_FORM: BrochureFormData = {
   speakers: [{ full_name: '', role: '' }],
 };
 
-const REQUIRED_FIELDS: Array<{ key: keyof BrochureFormData; label: string }> = [
-  { key: 'sector', label: "Le secteur d'activité est obligatoire." },
-  { key: 'website', label: 'Le site web est obligatoire.' },
-  { key: 'headcount', label: "L'effectif est obligatoire." },
-  { key: 'address', label: "L'adresse est obligatoire." },
-  { key: 'presentation', label: "La présentation de l'entreprise est obligatoire." },
+const REQUIRED_FIELDS: Array<{
+  key: keyof BrochureFormData;
+  shortLabel: string;
+  label: string;
+  targetId: string;
+}> = [
+  {
+    key: 'company_status',
+    shortLabel: "Statut de l'entreprise",
+    label: "Le statut de l'entreprise est obligatoire.",
+    targetId: 'brochure_company_status',
+  },
   {
     key: 'contract_contact_full_name',
+    shortLabel: 'Nom et prénom du destinataire du contrat',
     label: 'Le nom et prénom du destinataire du contrat sont obligatoires.',
+    targetId: 'contract_contact_full_name',
+  },
+  {
+    key: 'contract_contact_role',
+    shortLabel: 'Fonction / poste du destinataire du contrat',
+    label: 'La fonction du destinataire du contrat est obligatoire.',
+    targetId: 'contract_contact_role',
   },
   {
     key: 'contract_contact_email',
+    shortLabel: 'Email du destinataire du contrat',
     label: "L'adresse mail du destinataire du contrat est obligatoire.",
+    targetId: 'contract_contact_email',
   },
   {
     key: 'contract_contact_phone',
+    shortLabel: 'Téléphone du destinataire du contrat',
     label: 'Le téléphone du destinataire du contrat est obligatoire.',
+    targetId: 'contract_contact_phone',
   },
-  { key: 'contact_full_name', label: 'Le nom et prénom du contact interne sont obligatoires.' },
-  { key: 'contact_email', label: "L'adresse mail du contact interne est obligatoire." },
-  { key: 'contact_phone', label: 'Le téléphone du contact interne est obligatoire.' },
+  {
+    key: 'booth_size',
+    shortLabel: 'Taille du stand souhaitée',
+    label: 'La taille du stand souhaitée est obligatoire.',
+    targetId: 'brochure_booth_size',
+  },
 ];
 
 export const Registration: React.FC = () => {
@@ -150,12 +171,21 @@ export const Registration: React.FC = () => {
     return Object.keys(nextErrors).length === 0;
   };
 
+  const jumpToField = (targetId: string) => {
+    const el = document.getElementById(targetId);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if ('focus' in el && typeof (el as HTMLElement).focus === 'function') {
+      (el as HTMLElement).focus();
+    }
+  };
+
   const handleSave = async () => {
     setBannerFeedback(null);
     if (!validate()) {
       setBannerFeedback({
         type: 'error',
-        text: 'Certains champs obligatoires (*) sont manquants ou invalides.',
+        text: 'Certains champs obligatoires pour le contrat sont manquants ou invalides :',
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -236,6 +266,8 @@ export const Registration: React.FC = () => {
     );
   }
 
+  const missingTargets = REQUIRED_FIELDS.filter((f) => Boolean(errors[f.key]));
+
   return (
     <>
       <header className="portal-header">
@@ -258,7 +290,7 @@ export const Registration: React.FC = () => {
                 ).toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })}
               </span>
             )}
-            <a href="mailto:contact@genius-cs.fr" className="btn btn-ghost btn-sm">
+            <a href="mailto:olivier.pan@student-cs.fr" className="btn btn-ghost btn-sm">
               Aide
             </a>
             <button type="button" className="btn btn-secondary btn-sm" onClick={handleLogout}>
@@ -370,7 +402,7 @@ export const Registration: React.FC = () => {
                 Dossier : <strong>{data.crm_company_name}</strong>
               </span>
               <span>
-                Champs obligatoires (<span style={{ color: '#ef4444', fontWeight: 700 }}>*</span>) :{' '}
+                Champs obligatoires (contrat) :{' '}
                 <strong>
                   {completedRequiredCount} / {REQUIRED_FIELDS.length}
                 </strong>
@@ -380,7 +412,7 @@ export const Registration: React.FC = () => {
             {data.is_locked ? (
               <span className="badge badge--warning">Saisie clôturée (lecture seule)</span>
             ) : completedRequiredCount === REQUIRED_FIELDS.length ? (
-              <span className="badge badge--success">Dossier complet</span>
+              <span className="badge badge--success">Infos contrat complètes</span>
             ) : (
               <span className="badge badge--neutral">En cours de rédaction</span>
             )}
@@ -399,14 +431,11 @@ export const Registration: React.FC = () => {
             }}
           >
             <span>
-              <strong style={{ color: '#dc2626' }}>* Champs obligatoires :</strong> indispensables pour enregistrer votre dossier.
+              <span className="required-pill" style={{ marginLeft: 0 }}>Obligatoire *</span>{' '}
+              Seuls les champs nécessaires au contrat (sections <strong>03</strong> et <strong>05</strong>) sont requis pour enregistrer votre fiche.
             </span>
             <span style={{ color: 'var(--text-secondary)' }}>
-              Vous pouvez commencer par remplir uniquement les champs obligatoires, <strong>enregistrer votre fiche</strong>, puis revenir plus tard avec vos identifiants pour compléter ou modifier le reste.
-            </span>
-            <span style={{ color: 'var(--text-muted)' }}>
-              Les autres champs sont <strong>facultatifs</strong>, mais il est préférable d’en remplir{' '}
-              <strong>le plus possible</strong> afin de valoriser votre entreprise auprès des étudiants.
+              Tous les autres champs sont <strong>facultatifs</strong> : remplissez-en le plus possible pour valoriser votre entreprise auprès des étudiants, ou revenez plus tard avec vos identifiants.
             </span>
           </div>
         </div>
@@ -416,10 +445,38 @@ export const Registration: React.FC = () => {
             className={`alert ${
               bannerFeedback.type === 'error' ? 'alert--error' : 'alert--success'
             }`}
-            style={{ marginBottom: 20 }}
+            style={{
+              marginBottom: 20,
+              flexDirection: 'column',
+              alignItems: 'flex-start',
+              gap: 8,
+            }}
             role="status"
           >
-            <span>{bannerFeedback.text}</span>
+            <strong>{bannerFeedback.text}</strong>
+            {bannerFeedback.type === 'error' && missingTargets.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {missingTargets.map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => jumpToField(item.targetId)}
+                    style={{
+                      border: '1px solid #fca5a5',
+                      background: '#fff',
+                      color: '#b91c1c',
+                      borderRadius: 6,
+                      padding: '3px 9px',
+                      fontSize: '0.78rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    → {item.shortLabel}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
