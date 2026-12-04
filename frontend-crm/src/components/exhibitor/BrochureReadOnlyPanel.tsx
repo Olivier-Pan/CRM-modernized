@@ -27,13 +27,17 @@ interface CrmBrochureView {
   contract_types?: string[];
   other_contract_type?: string;
   locations?: string;
+  company_status?: 'pme' | 'large' | '';
+  billing_legal_name?: string;
+  billing_address?: string;
   contract_contact_full_name?: string;
+  contract_contact_role?: string;
   contract_contact_email?: string;
   contract_contact_phone?: string;
   contact_full_name?: string;
   contact_email?: string;
   contact_phone?: string;
-  booth_size?: 'standard' | 'premium' | 'custom' | '';
+  booth_size?: 'standard' | 'premium' | 'premium_tv' | 'custom' | '';
   pitch_zone?: boolean | null;
   speakers?: Array<{ full_name: string; role: string }>;
   updated_at?: string | null;
@@ -49,9 +53,15 @@ const CONTRACT_NAMES: Record<string, string> = {
 };
 
 const BOOTH_NAMES: Record<string, string> = {
-  standard: 'Standard (1 table, 2 chaises)',
-  premium: 'Premium (2 tables, 4 chaises)',
-  custom: 'Stand personnalisé',
+  standard: 'Standard (1 table, 2 chaises — 450 € PME / 700 €)',
+  premium: 'Premium sans écran (2 tables, 4 chaises — 1 200 €)',
+  premium_tv: 'Premium + Écran TV 55" (2 tables, 4 chaises — 1 600 €)',
+  custom: 'Stand personnalisé (sur devis)',
+};
+
+const COMPANY_STATUS_NAMES: Record<string, string> = {
+  pme: 'Startup / PME',
+  large: 'Grand Groupe / ETI',
 };
 
 function normalizeUrl(raw: string): string {
@@ -118,7 +128,14 @@ export const BrochureReadOnlyPanel: React.FC<{ companyId: string }> = ({ company
   ];
 
   const internalFields: Array<{ label: string; value?: string | null }> = [
+    {
+      label: 'Statut entreprise',
+      value: data.company_status ? COMPANY_STATUS_NAMES[data.company_status] || data.company_status : undefined,
+    },
+    { label: 'Raison sociale facturation', value: data.billing_legal_name },
+    { label: 'Adresse de facturation', value: data.billing_address },
     { label: 'Destinataire contrat', value: data.contract_contact_full_name },
+    { label: 'Fonction signataire', value: data.contract_contact_role },
     { label: 'Email destinataire contrat', value: data.contract_contact_email },
     { label: 'Téléphone destinataire contrat', value: data.contract_contact_phone },
     { label: 'Contact interne', value: data.contact_full_name },

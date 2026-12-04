@@ -3,6 +3,7 @@ import {
   clearExhibitorToken,
   fetchExhibitorBrochure,
   getExhibitorToken,
+  NEW_CREDENTIALS_KEY,
   saveExhibitorBrochure,
   uploadExhibitorLogo,
 } from '../api/exhibitor';
@@ -34,7 +35,11 @@ const EMPTY_FORM: BrochureFormData = {
   contract_types: [],
   other_contract_type: '',
   locations: '',
+  company_status: '',
+  billing_legal_name: '',
+  billing_address: '',
   contract_contact_full_name: '',
+  contract_contact_role: '',
   contract_contact_email: '',
   contract_contact_phone: '',
   contact_full_name: '',
@@ -77,6 +82,19 @@ export const Registration: React.FC = () => {
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+
+  const [newCredentials, setNewCredentials] = useState<{
+    company_name: string;
+    company_password: string;
+  } | null>(() => {
+    try {
+      const raw = sessionStorage.getItem(NEW_CREDENTIALS_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [copiedPwd, setCopiedPwd] = useState(false);
 
   useEffect(() => {
     if (!getExhibitorToken()) {
@@ -201,7 +219,13 @@ export const Registration: React.FC = () => {
 
   const handleLogout = () => {
     clearExhibitorToken();
+    sessionStorage.removeItem(NEW_CREDENTIALS_KEY);
     window.location.href = '/login';
+  };
+
+  const dismissCredentials = () => {
+    sessionStorage.removeItem(NEW_CREDENTIALS_KEY);
+    setNewCredentials(null);
   };
 
   if (loading) {
@@ -245,6 +269,97 @@ export const Registration: React.FC = () => {
       </header>
 
       <main className="portal-container">
+        {newCredentials && (
+          <div
+            className="card"
+            style={{
+              marginBottom: 20,
+              borderColor: 'var(--accent)',
+              background: 'var(--bg-surface)',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                gap: 12,
+                flexWrap: 'wrap',
+              }}
+            >
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                  <span className="badge badge--success">Inscription confirmée</span>
+                  <strong style={{ fontSize: '0.98rem' }}>
+                    Conservez vos identifiants d'accès
+                  </strong>
+                </div>
+                <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                  Votre demande a bien été transmise à l'équipe Genius. Utilisez ces identifiants
+                  pour revenir compléter ou modifier votre fiche brochure plus tard.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={dismissCredentials}
+              >
+                Fermer
+              </button>
+            </div>
+
+            <div
+              style={{
+                marginTop: 12,
+                padding: '10px 14px',
+                borderRadius: 8,
+                background: 'var(--bg-subtle)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 12,
+                fontSize: '0.88rem',
+              }}
+            >
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 24px' }}>
+                <span>
+                  Entreprise : <strong>{newCredentials.company_name}</strong>
+                </span>
+                <span>
+                  Mot de passe :{' '}
+                  <code
+                    style={{
+                      padding: '2px 7px',
+                      borderRadius: 5,
+                      background: '#fff',
+                      border: '1px solid var(--border-subtle)',
+                      fontWeight: 700,
+                      letterSpacing: '0.04em',
+                    }}
+                  >
+                    {newCredentials.company_password}
+                  </code>
+                </span>
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(
+                    `Entreprise : ${newCredentials.company_name}\nMot de passe : ${newCredentials.company_password}`
+                  );
+                  setCopiedPwd(true);
+                  window.setTimeout(() => setCopiedPwd(false), 2000);
+                }}
+              >
+                {copiedPwd ? 'Identifiants copiés ✓' : 'Copier mes identifiants'}
+              </button>
+            </div>
+          </div>
+        )}
+
         <div
           className={`portal-banner ${data.is_locked ? 'portal-banner--locked' : ''}`}
           style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}

@@ -417,7 +417,7 @@ const COMPANY_CODE_CHARSET: &[u8] =
     b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 const COMPANY_CODE_LEN: usize = 12;
 
-fn generate_company_password() -> String {
+pub(crate) fn generate_company_password() -> String {
     let mut rng = rand::thread_rng(); // si tu es en rand 0.9+, remplace par rand::rng()
     (0..COMPANY_CODE_LEN)
         .map(|_| {

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { loginExhibitor } from '../api/exhibitor';
 
 export const Login: React.FC = () => {
@@ -19,7 +20,7 @@ export const Login: React.FC = () => {
     setLoading(true);
     try {
       await loginExhibitor(companyName.trim(), password);
-      window.location.href = '/';
+      window.location.href = '/registration';
     } catch (err) {
       setError(
         err instanceof Error && err.message
@@ -85,6 +86,25 @@ export const Login: React.FC = () => {
             {loading ? 'Connexion en cours...' : 'Accéder à mon espace'}
           </button>
         </form>
+
+        <div
+          style={{
+            marginTop: 18,
+            paddingTop: 16,
+            borderTop: '1px solid var(--border-subtle)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+            textAlign: 'center',
+          }}
+        >
+          <span style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+            Votre entreprise n'est pas encore inscrite au forum ?
+          </span>
+          <Link to="/register" className="btn btn-secondary btn-full">
+            Inscrire mon entreprise
+          </Link>
+        </div>
 
         <div className="login-card__footer">
           <span>Un problème d'accès ?</span>

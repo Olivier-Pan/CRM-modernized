@@ -1,6 +1,7 @@
-import { BrochureFormData } from '../types/brochure';
+import { BoothSize, BrochureFormData, CompanyStatus } from '../types/brochure';
 
 const TOKEN_KEY = 'novatech_exhibitor_token';
+export const NEW_CREDENTIALS_KEY = 'novatech_new_credentials';
 
 export function getExhibitorToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -38,12 +39,70 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
 }
 
 export async function loginExhibitor(companyName: string, password: string): Promise<string> {
-  const data = await request<{ token: string }>('/api/exhibitor/login', {
+  const res = await fetch('/api/exhibitor/login', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ company_name: companyName, password }),
   });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || 'Identifiants incorrects.');
+  }
+  const data = (await res.json()) as { token: string };
   setExhibitorToken(data.token);
   return data.token;
+}
+
+export interface RegisterExhibitorPayload {
+  company_name: string;
+  sector: string;
+  website: string;
+  company_status: Exclude<CompanyStatus, ''>;
+  booth_size: Exclude<BoothSize, ''>;
+  pitch_zone: boolean;
+  billing_legal_name: string;
+  billing_address: string;
+  contract_contact_full_name: string;
+  contract_contact_role: string;
+  contract_contact_email: string;
+  contract_contact_phone: string;
+  same_as_contract_contact: boolean;
+  contact_full_name: string;
+  contact_email: string;
+  contact_phone: string;
+  accepted_terms: boolean;
+  website_confirm: string;
+}
+
+export interface RegisterExhibitorResponse {
+  token: string;
+  company_id: string;
+  company_name: string;
+  company_password: string;
+}
+
+export async function registerExhibitor(
+  payload: RegisterExhibitorPayload
+): Promise<RegisterExhibitorResponse> {
+  const res = await fetch('/api/exhibitor/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || "Erreur lors de l'inscription.");
+  }
+  const data = (await res.json()) as RegisterExhibitorResponse;
+  setExhibitorToken(data.token);
+  sessionStorage.setItem(
+    NEW_CREDENTIALS_KEY,
+    JSON.stringify({
+      company_name: data.company_name,
+      company_password: data.company_password,
+    })
+  );
+  return data;
 }
 
 export function fetchExhibitorBrochure(): Promise<BrochureFormData> {

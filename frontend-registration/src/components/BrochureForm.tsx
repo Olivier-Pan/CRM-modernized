@@ -4,8 +4,11 @@ import {
   BoothSize,
   BrochureFormData,
   BrochureSpeaker,
+  COMPANY_STATUS_LABELS,
+  CompanyStatus,
   CONTRACT_LABELS,
   ContractOption,
+  getBoothPriceLabel,
   MAX_SPEAKERS,
 } from '../types/brochure';
 
@@ -579,13 +582,13 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
       </section>
 
       {/* =====================================================================
-          03. DESTINATAIRE DU CONTRAT (INTERNE GENIUS UNIQUEMENT)
+          03. DESTINATAIRE DU CONTRAT & FACTURATION (INTERNE GENIUS UNIQUEMENT)
          ===================================================================== */}
       <section className="card">
         <div className="card-header">
           <span className="section-index">03</span>
           <div>
-            <h2>Destinataire du contrat</h2>
+            <h2>Destinataire du contrat & Facturation</h2>
             <p className="card-header__desc">
               Usage interne Genius uniquement (non publié dans la brochure).
             </p>
@@ -594,21 +597,67 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
 
         <div className="form-stack">
           <div className="field-group">
-            <label className="field-label" htmlFor="contract_contact_full_name">
-              Nom et Prénom<span className="field-required">*</span>
-            </label>
-            <input
-              id="contract_contact_full_name"
-              type="text"
-              className={`input ${errors.contract_contact_full_name ? 'input--error' : ''}`}
-              placeholder="Ex. Camille Martin"
-              value={data.contract_contact_full_name}
-              disabled={disabled}
-              onChange={(e) => update('contract_contact_full_name', e.target.value)}
-            />
-            {errors.contract_contact_full_name && (
-              <span className="field-error">{errors.contract_contact_full_name}</span>
-            )}
+            <label className="field-label">Statut de l'entreprise</label>
+            <div className="form-grid-2">
+              {(Object.keys(COMPANY_STATUS_LABELS) as Exclude<CompanyStatus, ''>[]).map((st) => {
+                const selected = data.company_status === st;
+                return (
+                  <label
+                    key={st}
+                    className={`choice-pill ${selected ? 'choice-pill--active' : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name="brochure_company_status"
+                      checked={selected}
+                      disabled={disabled}
+                      onChange={() => update('company_status', st)}
+                    />
+                    <div>
+                      <strong>{COMPANY_STATUS_LABELS[st].title}</strong>
+                      <span className="choice-pill__desc">
+                        {COMPANY_STATUS_LABELS[st].details}
+                      </span>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="form-grid-2">
+            <div className="field-group">
+              <label className="field-label" htmlFor="contract_contact_full_name">
+                Nom et Prénom<span className="field-required">*</span>
+              </label>
+              <input
+                id="contract_contact_full_name"
+                type="text"
+                className={`input ${errors.contract_contact_full_name ? 'input--error' : ''}`}
+                placeholder="Ex. Camille Martin"
+                value={data.contract_contact_full_name}
+                disabled={disabled}
+                onChange={(e) => update('contract_contact_full_name', e.target.value)}
+              />
+              {errors.contract_contact_full_name && (
+                <span className="field-error">{errors.contract_contact_full_name}</span>
+              )}
+            </div>
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="contract_contact_role">
+                Fonction / Poste
+              </label>
+              <input
+                id="contract_contact_role"
+                type="text"
+                className="input"
+                placeholder="Ex. Campus Manager, DRH..."
+                value={data.contract_contact_role}
+                disabled={disabled}
+                onChange={(e) => update('contract_contact_role', e.target.value)}
+              />
+            </div>
           </div>
 
           <div className="form-grid-2">
@@ -646,6 +695,38 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
               {errors.contract_contact_phone && (
                 <span className="field-error">{errors.contract_contact_phone}</span>
               )}
+            </div>
+          </div>
+
+          <div className="form-grid-2">
+            <div className="field-group">
+              <label className="field-label" htmlFor="billing_legal_name">
+                Raison sociale légale (si différente)
+              </label>
+              <input
+                id="billing_legal_name"
+                type="text"
+                className="input"
+                placeholder="Ex. Entreprise SAS"
+                value={data.billing_legal_name}
+                disabled={disabled}
+                onChange={(e) => update('billing_legal_name', e.target.value)}
+              />
+            </div>
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="billing_address">
+                Adresse de facturation (si différente)
+              </label>
+              <input
+                id="billing_address"
+                type="text"
+                className="input"
+                placeholder="Ex. 12 avenue de l'Opéra, 75001 Paris"
+                value={data.billing_address}
+                disabled={disabled}
+                onChange={(e) => update('billing_address', e.target.value)}
+              />
             </div>
           </div>
         </div>
@@ -744,22 +825,29 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="form-stack" style={{ gap: 10 }}>
               {(Object.keys(BOOTH_LABELS) as Exclude<BoothSize, ''>[]).map((size) => {
                 const selected = data.booth_size === size;
+                const price = getBoothPriceLabel(size, data.company_status);
                 return (
                   <label
                     key={size}
                     className={`choice-pill ${selected ? 'choice-pill--active' : ''}`}
+                    style={{ justifyContent: 'space-between', alignItems: 'center' }}
                   >
-                    <input
-                      type="radio"
-                      name="booth_size"
-                      checked={selected}
-                      disabled={disabled}
-                      onChange={() => update('booth_size', size)}
-                    />
-                    <div>
-                      <strong>{BOOTH_LABELS[size].title}</strong>
-                      <span className="choice-pill__desc">{BOOTH_LABELS[size].details}</span>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                      <input
+                        type="radio"
+                        name="booth_size"
+                        checked={selected}
+                        disabled={disabled}
+                        onChange={() => update('booth_size', size)}
+                      />
+                      <div>
+                        <strong>{BOOTH_LABELS[size].title}</strong>
+                        <span className="choice-pill__desc">{BOOTH_LABELS[size].details}</span>
+                      </div>
                     </div>
+                    <span className="badge badge--accent tabular" style={{ flexShrink: 0 }}>
+                      {price}
+                    </span>
                   </label>
                 );
               })}

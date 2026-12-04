@@ -6,12 +6,13 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, SqlitePool};
 use std::{path::PathBuf, sync::Arc};
+use uuid::Uuid;
 use tokio::fs;
 
 use crate::{
     auth::{jwt::create_token, password::verify_password, roles::is_genius_staff},
     middleware::auth::RequireCompany,
-    routes::companies::recompute_company_updated_at,
+    routes::companies::{generate_company_password, recompute_company_updated_at},
     state::AppState,
 };
 
@@ -138,6 +139,325 @@ pub async fn login_exhibitor(
     Ok(Json(ExhibitorLoginResponse { token }))
 }
 
+#[derive(Debug, Deserialize)]
+pub struct ExhibitorRegisterRequest {
+    pub company_name: String,
+    pub sector: String,
+    pub website: String,
+    pub company_status: String, // "pme" | "large"
+    pub booth_size: String,     // "standard" | "premium" | "custom"
+    #[serde(default)]
+    pub pitch_zone: Option<bool>,
+
+    #[serde(default)]
+    pub billing_legal_name: String,
+    #[serde(default)]
+    pub billing_address: String,
+
+    pub contract_contact_full_name: String,
+    pub contract_contact_role: String,
+    pub contract_contact_email: String,
+    pub contract_contact_phone: String,
+
+    #[serde(default)]
+    pub same_as_contract_contact: bool,
+    #[serde(default)]
+    pub contact_full_name: String,
+    #[serde(default)]
+    pub contact_email: String,
+    #[serde(default)]
+    pub contact_phone: String,
+
+    #[serde(default)]
+    pub accepted_terms: bool,
+    #[serde(default)]
+    pub website_confirm: String, // champ honeypot anti-spam (doit rester vide)
+}
+
+#[derive(Debug, Serialize)]
+pub struct ExhibitorRegisterResponse {
+    pub token: String,
+    pub company_id: String,
+    pub company_name: String,
+    pub company_password: String,
+}
+
+fn split_full_name(full_name: &str) -> (String, String) {
+    let trimmed = full_name.trim();
+    match trimmed.split_once(char::is_whitespace) {
+        Some((first, rest)) => (first.trim().to_string(), rest.trim().to_string()),
+        None => (trimmed.to_string(), String::new()),
+    }
+}
+
+fn is_valid_email(email: &str) -> bool {
+    let e = email.trim();
+    if e.len() < 5 || e.contains(char::is_whitespace) {
+        return false;
+    }
+    match e.split_once('@') {
+        Some((local, domain)) => !local.is_empty() && domain.contains('.') && !domain.starts_with('.') && !domain.ends_with('.'),
+        None => false,
+    }
+}
+
+/// POST /api/exhibitor/register (inscription publique directe dans le CRM)
+pub async fn register_exhibitor(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Json(payload): Json<ExhibitorRegisterRequest>,
+) -> Result<(StatusCode, Json<ExhibitorRegisterResponse>), (StatusCode, String)> {
+    // 1. Filtre anti-spam : honeypot invisible + limitation de débit par IP
+    if !payload.website_confirm.trim().is_empty() {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            "Requête rejetée par le contrôle anti-spam.".to_string(),
+        ));
+    }
+
+    let client_ip = headers
+        .get("x-forwarded-for")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.split(',').next())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .or_else(|| {
+            headers
+                .get("x-real-ip")
+                .and_then(|v| v.to_str().ok())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+        })
+        .unwrap_or("unknown");
+
+    let rate_key = format!("exhibitor_register:{}", client_ip);
+    if !state.contact_rate_limit.check(&rate_key).await {
+        return Err((
+            StatusCode::TOO_MANY_REQUESTS,
+            "Trop de tentatives d'inscription. Merci de patienter une minute avant de réessayer.".to_string(),
+        ));
+    }
+
+    // 2. Validation des champs obligatoires
+    let company_name = payload.company_name.trim();
+    let sector = payload.sector.trim();
+    let website = payload.website.trim();
+    let company_status = payload.company_status.trim();
+    let booth_size = payload.booth_size.trim();
+
+    let contract_name = payload.contract_contact_full_name.trim();
+    let contract_role = payload.contract_contact_role.trim();
+    let contract_email = payload.contract_contact_email.trim();
+    let contract_phone = payload.contract_contact_phone.trim();
+
+    let (internal_name, internal_email, internal_phone) = if payload.same_as_contract_contact {
+        (
+            contract_name.to_string(),
+            contract_email.to_string(),
+            contract_phone.to_string(),
+        )
+    } else {
+        (
+            payload.contact_full_name.trim().to_string(),
+            payload.contact_email.trim().to_string(),
+            payload.contact_phone.trim().to_string(),
+        )
+    };
+
+    if company_name.is_empty() {
+        return Err((StatusCode::BAD_REQUEST, "Le nom de l'entreprise est obligatoire.".to_string()));
+    }
+    if sector.is_empty() {
+        return Err((StatusCode::BAD_REQUEST, "Le secteur d'activité est obligatoire.".to_string()));
+    }
+    if website.is_empty() {
+        return Err((StatusCode::BAD_REQUEST, "Le site web est obligatoire.".to_string()));
+    }
+    if !["pme", "large"].contains(&company_status) {
+        return Err((StatusCode::BAD_REQUEST, "Veuillez préciser le statut de votre entreprise (Startup / PME ou Grand Groupe).".to_string()));
+    }
+    if !["standard", "premium", "premium_tv", "custom"].contains(&booth_size) {
+        return Err((StatusCode::BAD_REQUEST, "Veuillez sélectionner une formule de stand.".to_string()));
+    }
+    if contract_name.is_empty() || contract_role.is_empty() || contract_email.is_empty() || contract_phone.is_empty() {
+        return Err((StatusCode::BAD_REQUEST, "Tous les champs du destinataire du contrat sont obligatoires.".to_string()));
+    }
+    if !is_valid_email(contract_email) {
+        return Err((StatusCode::BAD_REQUEST, "Le format de l'email du destinataire du contrat est invalide.".to_string()));
+    }
+    if internal_name.is_empty() || internal_email.is_empty() || internal_phone.is_empty() {
+        return Err((StatusCode::BAD_REQUEST, "Tous les champs du contact interne sont obligatoires.".to_string()));
+    }
+    if !is_valid_email(&internal_email) {
+        return Err((StatusCode::BAD_REQUEST, "Le format de l'email du contact interne est invalide.".to_string()));
+    }
+    if !payload.accepted_terms {
+        return Err((StatusCode::BAD_REQUEST, "Veuillez confirmer votre demande d'inscription avant de valider.".to_string()));
+    }
+
+    // 3. Vérification d'unicité du nom d'entreprise
+    let duplicate: Option<String> = sqlx::query_scalar(
+        r#"
+        SELECT c.id
+        FROM companies c
+        LEFT JOIN company_brochures b ON b.company_id = c.id
+        WHERE LOWER(TRIM(c.name)) = LOWER(?)
+           OR (TRIM(b.custom_company_name) != '' AND LOWER(TRIM(b.custom_company_name)) = LOWER(?))
+        LIMIT 1
+        "#,
+    )
+    .bind(company_name)
+    .bind(company_name)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    if duplicate.is_some() {
+        return Err((
+            StatusCode::CONFLICT,
+            "Une entreprise portant ce nom existe déjà dans notre base. Connectez-vous avec vos identifiants ou contactez contact@genius-cs.fr.".to_string(),
+        ));
+    }
+
+    // 4. Résolution de l'édition active et génération des identifiants
+    let active_edition_id: Option<String> =
+        sqlx::query_scalar("SELECT id FROM editions WHERE is_active = 1 LIMIT 1")
+            .fetch_optional(&state.db)
+            .await
+            .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    let company_id = Uuid::new_v4().to_string();
+    let company_password = generate_company_password();
+    let billing_legal_name = payload.billing_legal_name.trim();
+    let billing_address = payload.billing_address.trim();
+    let size_label = if company_status == "pme" { "Startup / PME" } else { "Grand Groupe / ETI" };
+
+    // 5. Transaction : création dans companies (InDiscussion, sans shark) + contacts + company_brochures
+    let mut tx = state
+        .db
+        .begin()
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    sqlx::query(
+        r#"
+        INSERT INTO companies (
+            id, edition_id, name, sector, size, website,
+            global_status, company_password, legal_name, booth_size, created_by
+        )
+        VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'InDiscussion', ?7, ?8, ?9, 'Inscription en ligne')
+        "#,
+    )
+    .bind(&company_id)
+    .bind(&active_edition_id)
+    .bind(company_name)
+    .bind(sector)
+    .bind(size_label)
+    .bind(website)
+    .bind(&company_password)
+    .bind(if billing_legal_name.is_empty() { None } else { Some(billing_legal_name) })
+    .bind(booth_size)
+    .execute(&mut *tx)
+    .await
+    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    // Contact principal = contact interne de coordination
+    let (internal_first, internal_last) = split_full_name(&internal_name);
+    sqlx::query(
+        r#"
+        INSERT INTO contacts (id, company_id, contact_type, first_name, last_name, email, phone, is_primary)
+        VALUES (?1, ?2, 'person', ?3, ?4, ?5, ?6, 1)
+        "#,
+    )
+    .bind(Uuid::new_v4().to_string())
+    .bind(&company_id)
+    .bind(&internal_first)
+    .bind(&internal_last)
+    .bind(&internal_email)
+    .bind(&internal_phone)
+    .execute(&mut *tx)
+    .await
+    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    // Contact secondaire = destinataire du contrat (si différent du contact interne)
+    let same_person = internal_email.eq_ignore_ascii_case(contract_email)
+        && internal_name.eq_ignore_ascii_case(contract_name);
+    if !same_person {
+        let (contract_first, contract_last) = split_full_name(contract_name);
+        sqlx::query(
+            r#"
+            INSERT INTO contacts (id, company_id, contact_type, first_name, last_name, email, phone, is_primary)
+            VALUES (?1, ?2, 'person', ?3, ?4, ?5, ?6, 0)
+            "#,
+        )
+        .bind(Uuid::new_v4().to_string())
+        .bind(&company_id)
+        .bind(&contract_first)
+        .bind(&contract_last)
+        .bind(contract_email)
+        .bind(contract_phone)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    }
+
+    // Pré-remplissage de la fiche brochure exposant
+    sqlx::query(
+        r#"
+        INSERT INTO company_brochures (
+            company_id, sector, website, company_status,
+            billing_legal_name, billing_address,
+            contract_contact_full_name, contract_contact_role, contract_contact_email, contract_contact_phone,
+            contact_full_name, contact_email, contact_phone,
+            booth_size, pitch_zone, updated_at
+        )
+        VALUES (
+            ?1, ?2, ?3, ?4,
+            ?5, ?6,
+            ?7, ?8, ?9, ?10,
+            ?11, ?12, ?13,
+            ?14, ?15, datetime('now')
+        )
+        "#,
+    )
+    .bind(&company_id)
+    .bind(sector)
+    .bind(website)
+    .bind(company_status)
+    .bind(billing_legal_name)
+    .bind(billing_address)
+    .bind(contract_name)
+    .bind(contract_role)
+    .bind(contract_email)
+    .bind(contract_phone)
+    .bind(&internal_name)
+    .bind(&internal_email)
+    .bind(&internal_phone)
+    .bind(booth_size)
+    .bind(payload.pitch_zone)
+    .execute(&mut *tx)
+    .await
+    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    tx.commit()
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    let token = create_token(&company_id, "", "Company", &state.config.jwt_secret)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    Ok((
+        StatusCode::CREATED,
+        Json(ExhibitorRegisterResponse {
+            token,
+            company_id,
+            company_name: company_name.to_string(),
+            company_password,
+        }),
+    ))
+}
+
+
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct BrochureSpeaker {
     #[serde(default)]
@@ -196,7 +516,16 @@ pub struct BrochurePayload {
     pub locations: String,
 
     #[serde(default)]
+    pub company_status: String,
+    #[serde(default)]
+    pub billing_legal_name: String,
+    #[serde(default)]
+    pub billing_address: String,
+
+    #[serde(default)]
     pub contract_contact_full_name: String,
+    #[serde(default)]
+    pub contract_contact_role: String,
     #[serde(default)]
     pub contract_contact_email: String,
     #[serde(default)]
@@ -244,7 +573,11 @@ struct BrochureRow {
     contract_types: String,
     other_contract_type: String,
     locations: String,
+    company_status: String,
+    billing_legal_name: String,
+    billing_address: String,
     contract_contact_full_name: String,
+    contract_contact_role: String,
     contract_contact_email: String,
     contract_contact_phone: String,
     contact_full_name: String,
@@ -275,7 +608,8 @@ async fn load_brochure_for_company(
             revenue, starting_salary, public_email, public_phone, linkedin_url, instagram_url,
             logo_url, presentation, sought_profiles, recruitment_process, roles_offered,
             career_progression, abroad_positions, contract_types, other_contract_type,
-            locations, contract_contact_full_name, contract_contact_email, contract_contact_phone,
+            locations, company_status, billing_legal_name, billing_address,
+            contract_contact_full_name, contract_contact_role, contract_contact_email, contract_contact_phone,
             contact_full_name, contact_email, contact_phone,
             booth_size, pitch_zone, speakers, is_locked, updated_at
         FROM company_brochures
@@ -312,7 +646,11 @@ async fn load_brochure_for_company(
             contract_types: vec![],
             other_contract_type: String::new(),
             locations: String::new(),
+            company_status: String::new(),
+            billing_legal_name: String::new(),
+            billing_address: String::new(),
             contract_contact_full_name: String::new(),
+            contract_contact_role: String::new(),
             contract_contact_email: String::new(),
             contract_contact_phone: String::new(),
             contact_full_name: String::new(),
@@ -358,7 +696,11 @@ async fn load_brochure_for_company(
         contract_types: contracts,
         other_contract_type: r.other_contract_type,
         locations: r.locations,
+        company_status: r.company_status,
+        billing_legal_name: r.billing_legal_name,
+        billing_address: r.billing_address,
         contract_contact_full_name: r.contract_contact_full_name,
+        contract_contact_role: r.contract_contact_role,
         contract_contact_email: r.contract_contact_email,
         contract_contact_phone: r.contract_contact_phone,
         contact_full_name: r.contact_full_name,
@@ -443,7 +785,8 @@ pub async fn update_exhibitor_brochure(
             revenue, starting_salary, public_email, public_phone, linkedin_url, instagram_url,
             logo_url, presentation, sought_profiles, recruitment_process, roles_offered,
             career_progression, abroad_positions, contract_types, other_contract_type,
-            locations, contract_contact_full_name, contract_contact_email, contract_contact_phone,
+            locations, company_status, billing_legal_name, billing_address,
+            contract_contact_full_name, contract_contact_role, contract_contact_email, contract_contact_phone,
             contact_full_name, contact_email, contact_phone,
             booth_size, pitch_zone, speakers, updated_at
         )
@@ -454,7 +797,8 @@ pub async fn update_exhibitor_brochure(
             ?19, ?20, ?21, ?22,
             ?23, ?24, ?25, ?26,
             ?27, ?28, ?29, ?30,
-            ?31, ?32, datetime('now')
+            ?31, ?32, ?33, ?34,
+            ?35, ?36, datetime('now')
         )
         ON CONFLICT(company_id) DO UPDATE SET
             custom_company_name = excluded.custom_company_name,
@@ -479,7 +823,11 @@ pub async fn update_exhibitor_brochure(
             contract_types = excluded.contract_types,
             other_contract_type = excluded.other_contract_type,
             locations = excluded.locations,
+            company_status = excluded.company_status,
+            billing_legal_name = excluded.billing_legal_name,
+            billing_address = excluded.billing_address,
             contract_contact_full_name = excluded.contract_contact_full_name,
+            contract_contact_role = excluded.contract_contact_role,
             contract_contact_email = excluded.contract_contact_email,
             contract_contact_phone = excluded.contract_contact_phone,
             contact_full_name = excluded.contact_full_name,
@@ -514,7 +862,11 @@ pub async fn update_exhibitor_brochure(
     .bind(&contracts_json)
     .bind(&body.other_contract_type)
     .bind(&body.locations)
+    .bind(&body.company_status)
+    .bind(&body.billing_legal_name)
+    .bind(&body.billing_address)
     .bind(&body.contract_contact_full_name)
+    .bind(&body.contract_contact_role)
     .bind(&body.contract_contact_email)
     .bind(&body.contract_contact_phone)
     .bind(&body.contact_full_name)

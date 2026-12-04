@@ -83,6 +83,7 @@ fn build_router(state: Arc<AppState>) -> Router {
 
         // Portail Exposant (Login, Brochure & Logo)
         .route("/api/exhibitor/login", axum::routing::post(routes::brochure::login_exhibitor))
+        .route("/api/exhibitor/register", axum::routing::post(routes::brochure::register_exhibitor))
         .route("/api/exhibitor/brochure", axum::routing::get(routes::brochure::get_exhibitor_brochure).put(routes::brochure::update_exhibitor_brochure))
         .route("/api/exhibitor/logo", axum::routing::post(routes::brochure::upload_exhibitor_logo))
 
