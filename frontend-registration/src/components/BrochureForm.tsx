@@ -111,17 +111,14 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
               Informations publiées dans la brochure officielle distribuée aux étudiants.
             </p>
           </div>
-          <span className="section-badge--optional">Facultatif</span>
+          <span className="section-badge--before-event">À compléter avant le NovaTech</span>
         </div>
 
         <div className="form-stack">
           <div className="form-grid-2">
             <div className="field-group">
               <div className="label-row">
-                <label className="field-label">
-                  Nom enregistré au forum
-                  <span className="required-pill">Obligatoire *</span>
-                </label>
+                <label className="field-label">Nom enregistré au NovaTech</label>
               </div>
               <input
                 type="text"
@@ -137,7 +134,6 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
               <div className="label-row">
                 <label className="field-label" htmlFor="custom_company_name">
                   Autre nom d'affichage
-                  <span className="optional-pill">Facultatif</span>
                 </label>
               </div>
               <input
@@ -163,7 +159,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="sector">
                 Secteur d'activité
-                <span className="optional-pill">Facultatif</span>
+                <span className="before-event-pill">Requis avant le NovaTech</span>
               </label>
               <input
                 id="sector"
@@ -179,7 +175,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="website">
                 Site web
-                <span className="optional-pill">Facultatif</span>
+                <span className="before-event-pill">Requis avant le NovaTech</span>
               </label>
               <input
                 id="website"
@@ -197,7 +193,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="headcount">
                 Effectif
-                <span className="optional-pill">Facultatif</span>
+                <span className="before-event-pill">Requis avant le NovaTech</span>
               </label>
               <input
                 id="headcount"
@@ -213,7 +209,6 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="founded_year">
                 Année de création
-                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="founded_year"
@@ -230,7 +225,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
           <div className="field-group">
             <label className="field-label" htmlFor="address">
               Adresse
-              <span className="optional-pill">Facultatif</span>
+              <span className="before-event-pill">Requis avant le NovaTech</span>
             </label>
             <input
               id="address"
@@ -247,7 +242,6 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="revenue">
                 Chiffre d'affaires
-                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="revenue"
@@ -263,7 +257,6 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="starting_salary">
                 Salaire à l'embauche
-                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="starting_salary"
@@ -281,7 +274,6 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="public_email">
                 Mail de contact (candidatures / renseignements)
-                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="public_email"
@@ -297,7 +289,6 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="public_phone">
                 Téléphone (candidatures / renseignements)
-                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="public_phone"
@@ -315,7 +306,6 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="linkedin_url">
                 LinkedIn
-                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="linkedin_url"
@@ -331,7 +321,6 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="instagram_url">
                 Instagram
-                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="instagram_url"
@@ -346,10 +335,10 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
           </div>
 
           {/* Upload Logo HD */}
-          <div className="field-group">
+          <div className="field-group" id="logo_upload_zone" tabIndex={-1}>
             <label className="field-label">
               Logo haute définition (PNG transparent ou SVG recommandé)
-              <span className="optional-pill">Facultatif</span>
+              <span className="before-event-pill">Requis avant le NovaTech</span>
             </label>
             {!disabled && (
               <label
@@ -412,7 +401,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
               Contenu éditorial présenté aux élèves-ingénieurs sur votre fiche brochure.
             </p>
           </div>
-          <span className="section-badge--optional">Facultatif</span>
+          <span className="section-badge--before-event">À compléter avant le NovaTech</span>
         </div>
 
         <div className="form-stack">
@@ -420,7 +409,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="label-row">
               <label className="field-label" htmlFor="presentation">
                 Présentation de l'entreprise
-                <span className="optional-pill">Facultatif</span>
+                <span className="before-event-pill">Requis avant le NovaTech</span>
               </label>
               <span
                 className={`char-counter ${
@@ -442,8 +431,11 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             />
           </div>
 
-          <div className="field-group">
-            <label className="field-label">Types de contrat proposés</label>
+          <div className="field-group" id="contract_types_group" tabIndex={-1}>
+            <label className="field-label">
+              Types de contrat proposés
+              <span className="before-event-pill">Requis avant le NovaTech</span>
+            </label>
             <div className="choice-grid">
               {(Object.keys(CONTRACT_LABELS) as ContractOption[]).map((option) => {
                 const checked = data.contract_types.includes(option);
@@ -493,6 +485,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
           <div className="field-group">
             <label className="field-label" htmlFor="roles_offered">
               Métiers (quels métiers offrez-vous ?)
+              <span className="before-event-pill">Requis avant le NovaTech</span>
             </label>
             <textarea
               id="roles_offered"
@@ -508,6 +501,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
           <div className="field-group">
             <label className="field-label" htmlFor="sought_profiles">
               Profils recherchés
+              <span className="before-event-pill">Requis avant le NovaTech</span>
             </label>
             <textarea
               id="sought_profiles"
@@ -607,14 +601,14 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
               Usage interne Genius uniquement (non publié dans la brochure).
             </p>
           </div>
-          <span className="section-badge--contract">Requis pour le contrat</span>
+          <span className="section-badge--contract">Requis pour enregistrer</span>
         </div>
 
         <div className="form-stack">
           <div className="field-group" id="brochure_company_status" tabIndex={-1}>
             <label className="field-label">
               Statut de l'entreprise
-              <span className="required-pill">Obligatoire *</span>
+              <span className="required-pill">Requis pour enregistrer *</span>
             </label>
             <div className="form-grid-2">
               {(Object.keys(COMPANY_STATUS_LABELS) as Exclude<CompanyStatus, ''>[]).map((st) => {
@@ -650,7 +644,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="contract_contact_full_name">
                 Nom et Prénom
-                <span className="required-pill">Obligatoire *</span>
+                <span className="required-pill">Requis pour enregistrer *</span>
               </label>
               <input
                 id="contract_contact_full_name"
@@ -669,7 +663,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="contract_contact_role">
                 Fonction / Poste
-                <span className="required-pill">Obligatoire *</span>
+                <span className="required-pill">Requis pour enregistrer *</span>
               </label>
               <input
                 id="contract_contact_role"
@@ -690,7 +684,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="contract_contact_email">
                 Mail
-                <span className="required-pill">Obligatoire *</span>
+                <span className="required-pill">Requis pour enregistrer *</span>
               </label>
               <input
                 id="contract_contact_email"
@@ -709,7 +703,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="contract_contact_phone">
                 Téléphone
-                <span className="required-pill">Obligatoire *</span>
+                <span className="required-pill">Requis pour enregistrer *</span>
               </label>
               <input
                 id="contract_contact_phone"
@@ -730,7 +724,6 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="billing_legal_name">
                 Raison sociale légale
-                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="billing_legal_name"
@@ -746,7 +739,6 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="billing_address">
                 Adresse de facturation
-                <span className="optional-pill">Facultatif</span>
               </label>
               <input
                 id="billing_address"
@@ -774,14 +766,14 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
               Usage interne Genius uniquement (non publié dans la brochure) pour coordonner les informations entre votre entreprise et GeniusCS.
             </p>
           </div>
-          <span className="section-badge--optional">Facultatif</span>
+          <span className="section-badge--before-event">À compléter avant le NovaTech</span>
         </div>
 
         <div className="form-stack">
           <div className="field-group">
             <label className="field-label" htmlFor="contact_full_name">
               Nom et Prénom
-              <span className="optional-pill">Facultatif</span>
+              <span className="before-event-pill">Requis avant le NovaTech</span>
             </label>
             <input
               id="contact_full_name"
@@ -798,7 +790,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="contact_email">
                 Mail
-                <span className="optional-pill">Facultatif</span>
+                <span className="before-event-pill">Requis avant le NovaTech</span>
               </label>
               <input
                 id="contact_email"
@@ -817,7 +809,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="contact_phone">
                 Téléphone
-                <span className="optional-pill">Facultatif</span>
+                <span className="before-event-pill">Requis avant le NovaTech</span>
               </label>
               <input
                 id="contact_phone"
@@ -842,17 +834,17 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
           <div>
             <h2>Stand & Zone de pitch</h2>
             <p className="card-header__desc">
-              Vos besoins logistiques pour le jour du forum (usage interne Genius).
+              Vos besoins logistiques pour le jour du NovaTech (usage interne Genius).
             </p>
           </div>
-          <span className="section-badge--contract">Requis pour le contrat</span>
+          <span className="section-badge--contract">Requis pour enregistrer</span>
         </div>
 
         <div className="form-stack">
           <div className="field-group" id="brochure_booth_size" tabIndex={-1}>
             <label className="field-label">
               Taille du stand souhaitée
-              <span className="required-pill">Obligatoire *</span>
+              <span className="required-pill">Requis pour enregistrer *</span>
             </label>
             <div className="form-stack" style={{ gap: 10 }}>
               {(Object.keys(BOOTH_LABELS) as Exclude<BoothSize, ''>[]).map((size) => {
@@ -893,10 +885,9 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
               <span style={{ fontWeight: 500, color: 'var(--text-muted)' }}>
                 (dans la limite des places disponibles)
               </span>
-              <span className="optional-pill">Facultatif</span>
             </label>
             <span className="field-hint" style={{ display: 'block', marginBottom: 6 }}>
-              Sous réserve de disponibilité des créneaux le jour du forum.
+              Sous réserve de disponibilité des créneaux le jour du NovaTech.
             </span>
             <div className="inline-radio-group">
               {[
@@ -925,19 +916,22 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
       </section>
 
       {/* =====================================================================
-          06. INTERVENANTS PRÉSENTS LE JOUR DU FORUM (INTERNE GENIUS)
+          06. INTERVENANTS PRÉSENTS LE JOUR DU NOVATECH (INTERNE GENIUS)
          ===================================================================== */}
       <section className="card">
         <div className="card-header">
           <span className="section-index">06</span>
           <div>
-            <h2>Intervenants présents le jour du forum</h2>
+            <h2>
+              Intervenants présents le jour du NovaTech
+              <span className="before-event-pill">Requis avant le NovaTech (au moins 1)</span>
+            </h2>
             <p className="card-header__desc">
               Indiquez les personnes qui représenteront votre entreprise le jour J.
-              Nous vous conseillons 2 intervenants pour un stand classique et 4 pour un stand premium. Vous pourrez modifier ces informations jusqu'à 48h avant le forum.
+              Nous vous conseillons 2 intervenants pour un stand classique et 4 pour un stand premium. Vous pourrez modifier ces informations jusqu'à 48h avant le NovaTech.
             </p>
           </div>
-          <span className="section-badge--optional">Facultatif</span>
+          <span className="section-badge--before-event">À compléter avant le NovaTech</span>
         </div>
 
         <div className="form-stack">

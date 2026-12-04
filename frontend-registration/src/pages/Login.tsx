@@ -39,7 +39,7 @@ export const Login: React.FC = () => {
           <div className="login-card__eyebrow">Genius CentraleSupélec · NovaTech</div>
           <h1>Portail Exposant</h1>
           <p className="login-card__subtitle">
-            Connectez-vous pour compléter votre fiche brochure et vos besoins logistiques.
+            Connectez-vous pour compléter votre fiche brochure et vos besoins logistiques pour le NovaTech.
           </p>
         </div>
 
@@ -121,7 +121,7 @@ export const Login: React.FC = () => {
           }}
         >
           <span style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-            Votre entreprise n'est pas encore inscrite au forum ?
+            Votre entreprise n'est pas encore inscrite au NovaTech ?
           </span>
           <Link to="/register" className="btn btn-secondary btn-full">
             Inscrire mon entreprise

@@ -63,7 +63,7 @@ export interface BrochureFormData {
   booth_size: BoothSize;
   pitch_zone: boolean | null;
 
-  // 06. Intervenants présents le jour du forum (interne Genius uniquement)
+  // 06. Intervenants présents le jour du NovaTech (interne Genius uniquement)
   speakers: BrochureSpeaker[];
 
   // Métadonnées backend

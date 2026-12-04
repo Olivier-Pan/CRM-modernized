@@ -50,7 +50,8 @@ const EMPTY_FORM: BrochureFormData = {
   speakers: [{ full_name: '', role: '' }],
 };
 
-const REQUIRED_FIELDS: Array<{
+// Champs bloquants pour enregistrer la fiche (Contrat & Stand uniquement)
+const CONTRACT_REQUIRED_FIELDS: Array<{
   key: keyof BrochureFormData;
   shortLabel: string;
   label: string;
@@ -59,38 +60,126 @@ const REQUIRED_FIELDS: Array<{
   {
     key: 'company_status',
     shortLabel: "Statut de l'entreprise",
-    label: "Le statut de l'entreprise est obligatoire.",
+    label: "Le statut de l'entreprise est requis pour enregistrer.",
     targetId: 'brochure_company_status',
   },
   {
     key: 'contract_contact_full_name',
     shortLabel: 'Nom et prénom du destinataire du contrat',
-    label: 'Le nom et prénom du destinataire du contrat sont obligatoires.',
+    label: 'Le nom et prénom du destinataire du contrat sont requis pour enregistrer.',
     targetId: 'contract_contact_full_name',
   },
   {
     key: 'contract_contact_role',
     shortLabel: 'Fonction / poste du destinataire du contrat',
-    label: 'La fonction du destinataire du contrat est obligatoire.',
+    label: 'La fonction du destinataire du contrat est requise pour enregistrer.',
     targetId: 'contract_contact_role',
   },
   {
     key: 'contract_contact_email',
     shortLabel: 'Email du destinataire du contrat',
-    label: "L'adresse mail du destinataire du contrat est obligatoire.",
+    label: "L'adresse mail du destinataire du contrat est requise pour enregistrer.",
     targetId: 'contract_contact_email',
   },
   {
     key: 'contract_contact_phone',
     shortLabel: 'Téléphone du destinataire du contrat',
-    label: 'Le téléphone du destinataire du contrat est obligatoire.',
+    label: 'Le téléphone du destinataire du contrat est requis pour enregistrer.',
     targetId: 'contract_contact_phone',
   },
   {
     key: 'booth_size',
     shortLabel: 'Taille du stand souhaitée',
-    label: 'La taille du stand souhaitée est obligatoire.',
+    label: 'La taille du stand souhaitée est requise pour enregistrer.',
     targetId: 'brochure_booth_size',
+  },
+];
+
+// Champs requis avant le NovaTech (non bloquants pour enregistrer)
+const BEFORE_EVENT_FIELDS: Array<{
+  id: string;
+  shortLabel: string;
+  targetId: string;
+  isFilled: (d: BrochureFormData) => boolean;
+}> = [
+  {
+    id: 'sector',
+    shortLabel: "Secteur d'activité",
+    targetId: 'sector',
+    isFilled: (d) => d.sector.trim().length > 0,
+  },
+  {
+    id: 'website',
+    shortLabel: 'Site web',
+    targetId: 'website',
+    isFilled: (d) => d.website.trim().length > 0,
+  },
+  {
+    id: 'headcount',
+    shortLabel: 'Effectif',
+    targetId: 'headcount',
+    isFilled: (d) => d.headcount.trim().length > 0,
+  },
+  {
+    id: 'address',
+    shortLabel: 'Adresse',
+    targetId: 'address',
+    isFilled: (d) => d.address.trim().length > 0,
+  },
+  {
+    id: 'logo_url',
+    shortLabel: 'Logo haute définition',
+    targetId: 'logo_upload_zone',
+    isFilled: (d) => d.logo_url.trim().length > 0,
+  },
+  {
+    id: 'presentation',
+    shortLabel: "Présentation de l'entreprise",
+    targetId: 'presentation',
+    isFilled: (d) => d.presentation.trim().length > 0,
+  },
+  {
+    id: 'contract_types',
+    shortLabel: 'Types de contrat proposés',
+    targetId: 'contract_types_group',
+    isFilled: (d) =>
+      d.contract_types.length > 0 || d.other_contract_type.trim().length > 0,
+  },
+  {
+    id: 'roles_offered',
+    shortLabel: 'Métiers proposés',
+    targetId: 'roles_offered',
+    isFilled: (d) => d.roles_offered.trim().length > 0,
+  },
+  {
+    id: 'sought_profiles',
+    shortLabel: 'Profils recherchés',
+    targetId: 'sought_profiles',
+    isFilled: (d) => d.sought_profiles.trim().length > 0,
+  },
+  {
+    id: 'contact_full_name',
+    shortLabel: 'Nom et prénom du contact interne',
+    targetId: 'contact_full_name',
+    isFilled: (d) => d.contact_full_name.trim().length > 0,
+  },
+  {
+    id: 'contact_email',
+    shortLabel: 'Mail du contact interne',
+    targetId: 'contact_email',
+    isFilled: (d) => d.contact_email.trim().length > 0,
+  },
+  {
+    id: 'contact_phone',
+    shortLabel: 'Téléphone du contact interne',
+    targetId: 'contact_phone',
+    isFilled: (d) => d.contact_phone.trim().length > 0,
+  },
+  {
+    id: 'speakers',
+    shortLabel: 'Au moins 1 intervenant le jour du NovaTech',
+    targetId: 'speaker_name_0',
+    isFilled: (d) => d.speakers.some((s) => s.full_name.trim().length > 0),
   },
 ];
 
@@ -102,6 +191,7 @@ export const Registration: React.FC = () => {
   const [bannerFeedback, setBannerFeedback] = useState<{
     type: 'success' | 'error';
     text: string;
+    remainingBeforeEvent?: Array<{ id: string; shortLabel: string; targetId: string }>;
   } | null>(null);
 
   const [newCredentials, setNewCredentials] = useState<{
@@ -140,15 +230,17 @@ export const Registration: React.FC = () => {
       .finally(() => setLoading(false));
   }, []);
 
-  const completedRequiredCount = REQUIRED_FIELDS.filter(({ key }) => {
+  const completedContractCount = CONTRACT_REQUIRED_FIELDS.filter(({ key }) => {
     const val = data[key];
     return typeof val === 'string' && val.trim().length > 0;
   }).length;
 
+  const completedBeforeEventCount = BEFORE_EVENT_FIELDS.filter((f) => f.isFilled(data)).length;
+
   const validate = (): boolean => {
     const nextErrors: Partial<Record<keyof BrochureFormData, string>> = {};
 
-    for (const { key, label } of REQUIRED_FIELDS) {
+    for (const { key, label } of CONTRACT_REQUIRED_FIELDS) {
       const value = data[key];
       if (typeof value !== 'string' || !value.trim()) {
         nextErrors[key] = label;
@@ -185,7 +277,7 @@ export const Registration: React.FC = () => {
     if (!validate()) {
       setBannerFeedback({
         type: 'error',
-        text: 'Certains champs obligatoires pour le contrat sont manquants ou invalides :',
+        text: 'Certains champs requis pour enregistrer la fiche (contrat) sont manquants ou invalides :',
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -198,17 +290,27 @@ export const Registration: React.FC = () => {
         .filter((s) => s.full_name || s.role)
         .slice(0, 8);
       const saved = await saveExhibitorBrochure({ ...data, speakers: cleanedSpeakers });
-      setData((prev) => ({
-        ...prev,
+      const nextData: BrochureFormData = {
+        ...data,
         ...saved,
         speakers:
           Array.isArray(saved.speakers) && saved.speakers.length > 0
             ? saved.speakers
             : [{ full_name: '', role: '' }],
-      }));
+      };
+      setData(nextData);
+
+      const remainingBeforeEvent = BEFORE_EVENT_FIELDS.filter((f) => !f.isFilled(nextData)).map(
+        ({ id, shortLabel, targetId }) => ({ id, shortLabel, targetId })
+      );
+
       setBannerFeedback({
         type: 'success',
-        text: 'Vos informations ont bien été enregistrées et transmises à l’équipe Genius.',
+        text:
+          remainingBeforeEvent.length === 0
+            ? 'Vos informations ont bien été enregistrées et votre dossier NovaTech est complet.'
+            : 'Vos informations ont bien été enregistrées et transmises à l’équipe Genius.',
+        remainingBeforeEvent,
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
@@ -266,7 +368,7 @@ export const Registration: React.FC = () => {
     );
   }
 
-  const missingTargets = REQUIRED_FIELDS.filter((f) => Boolean(errors[f.key]));
+  const missingContractTargets = CONTRACT_REQUIRED_FIELDS.filter((f) => Boolean(errors[f.key]));
 
   return (
     <>
@@ -328,7 +430,7 @@ export const Registration: React.FC = () => {
                 </div>
                 <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                   Votre demande a bien été transmise à l'équipe Genius. Utilisez ces identifiants
-                  pour revenir compléter ou modifier votre fiche brochure plus tard.
+                  pour revenir compléter ou modifier votre fiche brochure avant le NovaTech.
                 </p>
               </div>
               <button
@@ -401,42 +503,62 @@ export const Registration: React.FC = () => {
               <span>
                 Dossier : <strong>{data.crm_company_name}</strong>
               </span>
-              <span>
-                Champs obligatoires (contrat) :{' '}
-                <strong>
-                  {completedRequiredCount} / {REQUIRED_FIELDS.length}
-                </strong>
-              </span>
             </div>
 
-            {data.is_locked ? (
-              <span className="badge badge--warning">Saisie clôturée (lecture seule)</span>
-            ) : completedRequiredCount === REQUIRED_FIELDS.length ? (
-              <span className="badge badge--success">Infos contrat complètes</span>
-            ) : (
-              <span className="badge badge--neutral">En cours de rédaction</span>
-            )}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+              <span
+                className={`badge tabular ${
+                  completedContractCount === CONTRACT_REQUIRED_FIELDS.length
+                    ? 'badge--success'
+                    : 'badge--warning'
+                }`}
+              >
+                Contrat (pour enregistrer) : {completedContractCount} /{' '}
+                {CONTRACT_REQUIRED_FIELDS.length}
+              </span>
+
+              <span
+                className={`badge tabular ${
+                  completedBeforeEventCount === BEFORE_EVENT_FIELDS.length
+                    ? 'badge--success'
+                    : 'badge--neutral'
+                }`}
+              >
+                Dossier NovaTech : {completedBeforeEventCount} / {BEFORE_EVENT_FIELDS.length}
+              </span>
+
+              {data.is_locked && (
+                <span className="badge badge--warning">Saisie clôturée (lecture seule)</span>
+              )}
+            </div>
           </div>
 
           <div
             style={{
               fontSize: '0.84rem',
-              lineHeight: 1.5,
+              lineHeight: 1.55,
               paddingTop: 10,
               borderTop: '1px solid rgba(0, 0, 0, 0.08)',
               display: 'flex',
-              flexWrap: 'wrap',
-              gap: '6px 16px',
-              alignItems: 'center',
+              flexDirection: 'column',
+              gap: 6,
             }}
           >
-            <span>
-              <span className="required-pill" style={{ marginLeft: 0 }}>Obligatoire *</span>{' '}
-              Seuls les champs nécessaires au contrat (sections <strong>03</strong> et <strong>05</strong>) sont requis pour enregistrer votre fiche.
-            </span>
-            <span style={{ color: 'var(--text-secondary)' }}>
-              Tous les autres champs sont <strong>facultatifs</strong> : remplissez-en le plus possible pour valoriser votre entreprise auprès des étudiants, ou revenez plus tard avec vos identifiants.
-            </span>
+            <div>
+              <span className="required-pill" style={{ marginLeft: 0 }}>
+                Requis pour enregistrer *
+              </span>{' '}
+              Seules les informations du contrat (sections <strong>03</strong> et{' '}
+              <strong>05</strong>) sont indispensables pour sauvegarder votre fiche dès maintenant.
+            </div>
+            <div>
+              <span className="before-event-pill" style={{ marginLeft: 0 }}>
+                Requis avant le NovaTech
+              </span>{' '}
+              Ces informations sont nécessaires pour la brochure et l'organisation du jour J, mais{' '}
+              <strong>n'empêchent pas d'enregistrer votre fiche</strong> et de revenir la
+              compléter plus tard.
+            </div>
           </div>
         </div>
 
@@ -449,14 +571,15 @@ export const Registration: React.FC = () => {
               marginBottom: 20,
               flexDirection: 'column',
               alignItems: 'flex-start',
-              gap: 8,
+              gap: 10,
             }}
             role="status"
           >
             <strong>{bannerFeedback.text}</strong>
-            {bannerFeedback.type === 'error' && missingTargets.length > 0 && (
+
+            {bannerFeedback.type === 'error' && missingContractTargets.length > 0 && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {missingTargets.map((item) => (
+                {missingContractTargets.map((item) => (
                   <button
                     key={item.key}
                     type="button"
@@ -477,6 +600,52 @@ export const Registration: React.FC = () => {
                 ))}
               </div>
             )}
+
+            {bannerFeedback.type === 'success' &&
+              bannerFeedback.remainingBeforeEvent &&
+              bannerFeedback.remainingBeforeEvent.length > 0 && (
+                <div
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: 8,
+                    background: '#fffbeb',
+                    border: '1px solid #fde68a',
+                    color: '#92400e',
+                    fontSize: '0.82rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                  }}
+                >
+                  <span>
+                    Il reste{' '}
+                    <strong>{bannerFeedback.remainingBeforeEvent.length} élément(s)</strong> à
+                    compléter avant le NovaTech :
+                  </span>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {bannerFeedback.remainingBeforeEvent.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => jumpToField(item.targetId)}
+                        style={{
+                          border: '1px solid #fcd34d',
+                          background: '#fff',
+                          color: '#b45309',
+                          borderRadius: 6,
+                          padding: '3px 9px',
+                          fontSize: '0.77rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        → {item.shortLabel}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
           </div>
         )}
 
