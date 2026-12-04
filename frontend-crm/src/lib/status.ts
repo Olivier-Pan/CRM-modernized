@@ -26,13 +26,10 @@ export const INACTIVE_RELANCE_STATUSES: SharkStatus[] = [
   'Refused',
 ];
 
-export const EXHIBITOR_PORTAL_STATUSES: SharkStatus[] = [
-  'VerbalAgreement',
-  'Signed',
-];
+export const EXHIBITOR_PORTAL_STATUSES: SharkStatus[] = ALL_STATUSES;
 
-export function isExhibitorPortalEligible(status: string): boolean {
-  return EXHIBITOR_PORTAL_STATUSES.includes(status as SharkStatus);
+export function isExhibitorPortalEligible(_status?: string): boolean {
+  return true;
 }
 
 export interface StatusVars {

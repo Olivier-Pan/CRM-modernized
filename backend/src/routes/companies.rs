@@ -188,16 +188,19 @@ pub async fn create_company(
             .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?,
     };
 
+    let company_password = generate_company_password();
+
     sqlx::query(
         r#"
-        INSERT INTO companies (id, edition_id, name, logo_url, global_status, created_by)
-        VALUES (?, ?, ?, ?, 'ToContact', ?)
+        INSERT INTO companies (id, edition_id, name, logo_url, global_status, company_password, created_by)
+        VALUES (?, ?, ?, ?, 'ToContact', ?, ?)
         "#
     )
     .bind(&id)
     .bind(&valid_edition_id)
     .bind(&payload.name)
     .bind(&payload.logo_url)
+    .bind(&company_password)
     .bind(&created_by)
     .execute(&state.db)
     .await
@@ -500,4 +503,25 @@ pub async fn regenerate_password(
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
     Ok(Json(updated_company))
+}
+pub(crate) async fn backfill_missing_company_passwords(
+    pool: &sqlx::SqlitePool,
+) -> Result<usize, sqlx::Error> {
+    let missing_ids: Vec<String> = sqlx::query_scalar(
+        "SELECT id FROM companies WHERE company_password IS NULL OR TRIM(company_password) = ''",
+    )
+    .fetch_all(pool)
+    .await?;
+
+    let count = missing_ids.len();
+    for company_id in missing_ids {
+        let pwd = generate_company_password();
+        sqlx::query("UPDATE companies SET company_password = ? WHERE id = ?")
+            .bind(&pwd)
+            .bind(&company_id)
+            .execute(pool)
+            .await?;
+    }
+
+    Ok(count)
 }

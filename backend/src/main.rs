@@ -43,6 +43,16 @@ async fn main() {
         .await
         .expect("Erreur lors de l'exécution des migrations SQLite");
 
+    let generated_passwords = routes::companies::backfill_missing_company_passwords(&pool)
+        .await
+        .expect("Erreur lors de l'initialisation des mots de passe exposants");
+    if generated_passwords > 0 {
+        tracing::info!(
+            count = generated_passwords,
+            "Mots de passe portail générés automatiquement pour les entreprises existantes"
+        );
+    }
+
     let config = Config::from_env().expect("Erreur de chargement de la configuration");
     let cache = AppCache::new();
     let contact_rate_limit = RateLimiter::new(std::time::Duration::from_secs(60), 5);
