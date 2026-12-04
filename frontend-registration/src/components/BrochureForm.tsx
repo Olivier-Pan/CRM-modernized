@@ -724,31 +724,39 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="billing_legal_name">
                 Raison sociale légale
+                <span className="required-pill">Requis pour enregistrer *</span>
               </label>
               <input
                 id="billing_legal_name"
                 type="text"
-                className="input"
-                placeholder="Ex. Entreprise SAS (si différente)"
+                className={`input ${errors.billing_legal_name ? 'input--error' : ''}`}
+                placeholder="Ex. Entreprise SAS"
                 value={data.billing_legal_name}
                 disabled={disabled}
                 onChange={(e) => update('billing_legal_name', e.target.value)}
               />
+              {errors.billing_legal_name && (
+                <span className="field-error">{errors.billing_legal_name}</span>
+              )}
             </div>
 
             <div className="field-group">
               <label className="field-label" htmlFor="billing_address">
                 Adresse de facturation
+                <span className="required-pill">Requis pour enregistrer *</span>
               </label>
               <input
                 id="billing_address"
                 type="text"
-                className="input"
+                className={`input ${errors.billing_address ? 'input--error' : ''}`}
                 placeholder="Ex. 12 avenue de l'Opéra, 75001 Paris"
                 value={data.billing_address}
                 disabled={disabled}
                 onChange={(e) => update('billing_address', e.target.value)}
               />
+              {errors.billing_address && (
+                <span className="field-error">{errors.billing_address}</span>
+              )}
             </div>
           </div>
         </div>

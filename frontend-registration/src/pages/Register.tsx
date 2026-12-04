@@ -16,7 +16,6 @@ interface RegisterState {
   company_status: CompanyStatus;
   booth_size: BoothSize;
   pitch_zone: boolean;
-  has_different_billing: boolean;
   billing_legal_name: string;
   billing_address: string;
   contract_contact_full_name: string;
@@ -38,7 +37,6 @@ const INITIAL_STATE: RegisterState = {
   company_status: '',
   booth_size: '',
   pitch_zone: false,
-  has_different_billing: false,
   billing_legal_name: '',
   billing_address: '',
   contract_contact_full_name: '',
@@ -80,6 +78,16 @@ const FIELD_TARGETS: Array<{
     key: 'contract_contact_phone',
     label: 'Téléphone du destinataire du contrat',
     targetId: 'reg_contract_phone',
+  },
+  {
+    key: 'billing_legal_name',
+    label: 'Raison sociale légale',
+    targetId: 'reg_billing_name',
+  },
+  {
+    key: 'billing_address',
+    label: 'Adresse de facturation',
+    targetId: 'reg_billing_address',
   },
   {
     key: 'accepted_terms',
@@ -128,6 +136,12 @@ export const Register: React.FC = () => {
     if (!form.contract_contact_phone.trim()) {
       next.contract_contact_phone = 'Le téléphone du signataire est obligatoire.';
     }
+    if (!form.billing_legal_name.trim()) {
+      next.billing_legal_name = 'La raison sociale légale est obligatoire.';
+    }
+    if (!form.billing_address.trim()) {
+      next.billing_address = "L'adresse de facturation est obligatoire.";
+    }
 
     if (
       !form.same_as_contract_contact &&
@@ -175,8 +189,8 @@ export const Register: React.FC = () => {
         company_status: form.company_status as Exclude<CompanyStatus, ''>,
         booth_size: form.booth_size as Exclude<BoothSize, ''>,
         pitch_zone: form.pitch_zone,
-        billing_legal_name: form.has_different_billing ? form.billing_legal_name.trim() : '',
-        billing_address: form.has_different_billing ? form.billing_address.trim() : '',
+        billing_legal_name: form.billing_legal_name.trim(),
+        billing_address: form.billing_address.trim(),
         contract_contact_full_name: form.contract_contact_full_name.trim(),
         contract_contact_role: form.contract_contact_role.trim(),
         contract_contact_email: form.contract_contact_email.trim(),
@@ -583,55 +597,45 @@ export const Register: React.FC = () => {
                 </div>
               </div>
 
-              <label
-                className={`choice-pill ${
-                  form.has_different_billing ? 'choice-pill--active' : ''
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={form.has_different_billing}
-                  disabled={submitting}
-                  onChange={(e) => update('has_different_billing', e.target.checked)}
-                />
-                <span>
-                  Raison sociale légale ou adresse de facturation différente
-                </span>
-              </label>
-
-              {form.has_different_billing && (
-                <div className="form-grid-2">
-                  <div className="field-group">
-                    <label className="field-label" htmlFor="reg_billing_name">
-                      Raison sociale légale
-                    </label>
-                    <input
-                      id="reg_billing_name"
-                      type="text"
-                      className="input"
-                      placeholder="Ex. Entreprise SAS"
-                      value={form.billing_legal_name}
-                      disabled={submitting}
-                      onChange={(e) => update('billing_legal_name', e.target.value)}
-                    />
-                  </div>
-
-                  <div className="field-group">
-                    <label className="field-label" htmlFor="reg_billing_address">
-                      Adresse de facturation
-                    </label>
-                    <input
-                      id="reg_billing_address"
-                      type="text"
-                      className="input"
-                      placeholder="Ex. 12 avenue de l'Opéra, 75001 Paris"
-                      value={form.billing_address}
-                      disabled={submitting}
-                      onChange={(e) => update('billing_address', e.target.value)}
-                    />
-                  </div>
+              <div className="form-grid-2">
+                <div className="field-group">
+                  <label className="field-label" htmlFor="reg_billing_name">
+                    Raison sociale légale
+                    <span className="required-pill">Requis pour enregistrer *</span>
+                  </label>
+                  <input
+                    id="reg_billing_name"
+                    type="text"
+                    className={`input ${errors.billing_legal_name ? 'input--error' : ''}`}
+                    placeholder="Ex. Entreprise SAS"
+                    value={form.billing_legal_name}
+                    disabled={submitting}
+                    onChange={(e) => update('billing_legal_name', e.target.value)}
+                  />
+                  {errors.billing_legal_name && (
+                    <span className="field-error">{errors.billing_legal_name}</span>
+                  )}
                 </div>
-              )}
+
+                <div className="field-group">
+                  <label className="field-label" htmlFor="reg_billing_address">
+                    Adresse de facturation
+                    <span className="required-pill">Requis pour enregistrer *</span>
+                  </label>
+                  <input
+                    id="reg_billing_address"
+                    type="text"
+                    className={`input ${errors.billing_address ? 'input--error' : ''}`}
+                    placeholder="Ex. 12 avenue de l'Opéra, 75001 Paris"
+                    value={form.billing_address}
+                    disabled={submitting}
+                    onChange={(e) => update('billing_address', e.target.value)}
+                  />
+                  {errors.billing_address && (
+                    <span className="field-error">{errors.billing_address}</span>
+                  )}
+                </div>
+              </div>
             </div>
           </section>
 

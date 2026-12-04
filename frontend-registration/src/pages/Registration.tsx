@@ -88,6 +88,18 @@ const CONTRACT_REQUIRED_FIELDS: Array<{
     targetId: 'contract_contact_phone',
   },
   {
+    key: 'billing_legal_name',
+    shortLabel: 'Raison sociale légale',
+    label: 'La raison sociale légale est requise pour enregistrer.',
+    targetId: 'billing_legal_name',
+  },
+  {
+    key: 'billing_address',
+    shortLabel: 'Adresse de facturation',
+    label: "L'adresse de facturation est requise pour enregistrer.",
+    targetId: 'billing_address',
+  },
+  {
     key: 'booth_size',
     shortLabel: 'Taille du stand souhaitée',
     label: 'La taille du stand souhaitée est requise pour enregistrer.',
