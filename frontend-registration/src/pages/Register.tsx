@@ -96,6 +96,14 @@ const FIELD_TARGETS: Array<{
   },
 ];
 
+const ReqDot: React.FC = () => (
+  <span
+    className="req-dot"
+    title="Requis avant le NovaTech"
+    aria-label="Requis avant le NovaTech"
+  />
+);
+
 export const Register: React.FC = () => {
   const [form, setForm] = useState<RegisterState>(INITIAL_STATE);
   const [errors, setErrors] = useState<Partial<Record<keyof RegisterState, string>>>({});
@@ -105,12 +113,6 @@ export const Register: React.FC = () => {
   const update = <K extends keyof RegisterState>(key: K, value: RegisterState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
-
-  const completedRequiredCount = FIELD_TARGETS.filter(({ key }) => {
-    const val = form[key];
-    if (typeof val === 'boolean') return val;
-    return typeof val === 'string' && val.trim().length > 0;
-  }).length;
 
   const validate = (): boolean => {
     const next: Partial<Record<keyof RegisterState, string>> = {};
@@ -174,7 +176,7 @@ export const Register: React.FC = () => {
 
     if (!validate()) {
       setBannerError(
-        'Veuillez compléter les champs requis pour enregistrer votre inscription :'
+        'Veuillez compléter les informations du contrat ci-dessous pour continuer :'
       );
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -240,20 +242,39 @@ export const Register: React.FC = () => {
       </header>
 
       <main className="portal-container" style={{ maxWidth: 820 }}>
+        <div className="stepper-bar">
+          <div className="stepper-tab stepper-tab--active" style={{ cursor: 'default' }}>
+            <div className="stepper-tab__left">
+              <span className="stepper-tab__num">1</span>
+              <div>
+                <span className="stepper-tab__title">Contrat & Stand</span>
+                <span className="stepper-tab__sub">Informations pour la convention</span>
+              </div>
+            </div>
+            <span className="badge badge--accent">Étape en cours</span>
+          </div>
+
+          <div className="stepper-tab stepper-tab--disabled" aria-disabled="true">
+            <div className="stepper-tab__left">
+              <span className="stepper-tab__num">2</span>
+              <div>
+                <span className="stepper-tab__title">Fiche Brochure & Jour J</span>
+                <span className="stepper-tab__sub">Présentation, logo et intervenants</span>
+              </div>
+            </div>
+            <span className="badge badge--neutral">Étape suivante</span>
+          </div>
+        </div>
+
         <div
           className="portal-banner"
-          style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10 }}
+          style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-            <strong style={{ fontSize: '1.05rem' }}>
-              Inscrire votre entreprise au NovaTech
-            </strong>
-            <span className="badge badge--accent tabular">
-              {completedRequiredCount} / {FIELD_TARGETS.length} champs requis remplis
-            </span>
-          </div>
-          <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-            Seuls les champs marqués <span className="required-pill">Requis pour enregistrer *</span> (nécessaires à l'établissement du contrat) bloquent la création de votre dossier. Les champs <span className="before-event-pill">Requis avant le NovaTech</span> pourront être complétés à tout moment sur votre espace exposant.
+          <strong style={{ fontSize: '1rem' }}>
+            Étape 1 : Renseignez les informations nécessaires à votre contrat
+          </strong>
+          <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+            Une fois cette étape validée, vos informations contrat seront enregistrées (vous pourrez encore les corriger avant la signature) et vous accéderez directement à votre <strong>fiche brochure</strong>. Les champs marqués d'une pastille ambre <ReqDot /> sont requis avant le NovaTech.
           </p>
         </div>
 
@@ -291,7 +312,6 @@ export const Register: React.FC = () => {
         )}
 
         <form className="portal-main" onSubmit={handleSubmit} noValidate>
-          {/* Champ honeypot invisible anti-spam */}
           <div
             aria-hidden="true"
             style={{
@@ -324,14 +344,12 @@ export const Register: React.FC = () => {
                   Identification et statut tarifaire de votre structure.
                 </p>
               </div>
-              <span className="section-badge--contract">Requis pour enregistrer</span>
             </div>
 
             <div className="form-stack">
               <div className="field-group">
                 <label className="field-label" htmlFor="reg_company_name">
                   Nom de l'entreprise
-                  <span className="required-pill">Requis pour enregistrer *</span>
                 </label>
                 <input
                   id="reg_company_name"
@@ -346,10 +364,7 @@ export const Register: React.FC = () => {
               </div>
 
               <div className="field-group" id="reg_company_status" tabIndex={-1}>
-                <label className="field-label">
-                  Statut de l'entreprise
-                  <span className="required-pill">Requis pour enregistrer *</span>
-                </label>
+                <label className="field-label">Statut de l'entreprise</label>
                 <div className="form-grid-2">
                   {(Object.keys(COMPANY_STATUS_LABELS) as Exclude<CompanyStatus, ''>[]).map(
                     (st) => {
@@ -386,7 +401,7 @@ export const Register: React.FC = () => {
                 <div className="field-group">
                   <label className="field-label" htmlFor="reg_sector">
                     Secteur d'activité
-                    <span className="before-event-pill">Requis avant le NovaTech</span>
+                    <ReqDot />
                   </label>
                   <input
                     id="reg_sector"
@@ -402,7 +417,7 @@ export const Register: React.FC = () => {
                 <div className="field-group">
                   <label className="field-label" htmlFor="reg_website">
                     Site web
-                    <span className="before-event-pill">Requis avant le NovaTech</span>
+                    <ReqDot />
                   </label>
                   <input
                     id="reg_website"
@@ -428,15 +443,11 @@ export const Register: React.FC = () => {
                   Tarifs indicatifs HT — confirmés lors de l'envoi de votre convention.
                 </p>
               </div>
-              <span className="section-badge--contract">Requis pour enregistrer</span>
             </div>
 
             <div className="form-stack">
               <div className="field-group" id="reg_booth_size" tabIndex={-1}>
-                <label className="field-label">
-                  Formule de stand
-                  <span className="required-pill">Requis pour enregistrer *</span>
-                </label>
+                <label className="field-label">Formule de stand</label>
                 <div className="form-stack" style={{ gap: 10 }}>
                   {(Object.keys(BOOTH_LABELS) as Exclude<BoothSize, ''>[]).map((size) => {
                     const selected = form.booth_size === size;
@@ -513,7 +524,6 @@ export const Register: React.FC = () => {
                   Personne habilitée à recevoir et signer la convention de participation.
                 </p>
               </div>
-              <span className="section-badge--contract">Requis pour enregistrer</span>
             </div>
 
             <div className="form-stack">
@@ -521,7 +531,6 @@ export const Register: React.FC = () => {
                 <div className="field-group">
                   <label className="field-label" htmlFor="reg_contract_name">
                     Nom et Prénom
-                    <span className="required-pill">Requis pour enregistrer *</span>
                   </label>
                   <input
                     id="reg_contract_name"
@@ -540,7 +549,6 @@ export const Register: React.FC = () => {
                 <div className="field-group">
                   <label className="field-label" htmlFor="reg_contract_role">
                     Fonction / Poste
-                    <span className="required-pill">Requis pour enregistrer *</span>
                   </label>
                   <input
                     id="reg_contract_role"
@@ -561,7 +569,6 @@ export const Register: React.FC = () => {
                 <div className="field-group">
                   <label className="field-label" htmlFor="reg_contract_email">
                     Email
-                    <span className="required-pill">Requis pour enregistrer *</span>
                   </label>
                   <input
                     id="reg_contract_email"
@@ -580,7 +587,6 @@ export const Register: React.FC = () => {
                 <div className="field-group">
                   <label className="field-label" htmlFor="reg_contract_phone">
                     Téléphone
-                    <span className="required-pill">Requis pour enregistrer *</span>
                   </label>
                   <input
                     id="reg_contract_phone"
@@ -601,7 +607,6 @@ export const Register: React.FC = () => {
                 <div className="field-group">
                   <label className="field-label" htmlFor="reg_billing_name">
                     Raison sociale légale
-                    <span className="required-pill">Requis pour enregistrer *</span>
                   </label>
                   <input
                     id="reg_billing_name"
@@ -620,7 +625,6 @@ export const Register: React.FC = () => {
                 <div className="field-group">
                   <label className="field-label" htmlFor="reg_billing_address">
                     Adresse de facturation
-                    <span className="required-pill">Requis pour enregistrer *</span>
                   </label>
                   <input
                     id="reg_billing_address"
@@ -649,7 +653,6 @@ export const Register: React.FC = () => {
                   Interlocuteur opérationnel avec l'équipe Genius CentraleSupélec.
                 </p>
               </div>
-              <span className="section-badge--before-event">À compléter avant le NovaTech</span>
             </div>
 
             <div className="form-stack">
@@ -672,7 +675,7 @@ export const Register: React.FC = () => {
                   <div className="field-group">
                     <label className="field-label" htmlFor="reg_internal_name">
                       Nom et Prénom
-                      <span className="before-event-pill">Requis avant le NovaTech</span>
+                      <ReqDot />
                     </label>
                     <input
                       id="reg_internal_name"
@@ -689,7 +692,7 @@ export const Register: React.FC = () => {
                     <div className="field-group">
                       <label className="field-label" htmlFor="reg_internal_email">
                         Email
-                        <span className="before-event-pill">Requis avant le NovaTech</span>
+                        <ReqDot />
                       </label>
                       <input
                         id="reg_internal_email"
@@ -708,7 +711,7 @@ export const Register: React.FC = () => {
                     <div className="field-group">
                       <label className="field-label" htmlFor="reg_internal_phone">
                         Téléphone
-                        <span className="before-event-pill">Requis avant le NovaTech</span>
+                        <ReqDot />
                       </label>
                       <input
                         id="reg_internal_phone"
@@ -743,7 +746,6 @@ export const Register: React.FC = () => {
                 <span>
                   Je confirme l'exactitude des informations et souhaite recevoir la convention de
                   participation au NovaTech.
-                  <span className="required-pill">Requis pour enregistrer *</span>
                 </span>
               </label>
               {errors.accepted_terms && (
@@ -754,7 +756,7 @@ export const Register: React.FC = () => {
                 <button type="submit" className="btn btn-primary" disabled={submitting}>
                   {submitting
                     ? 'Création de votre espace exposant...'
-                    : 'Valider mon inscription et accéder à ma fiche'}
+                    : 'Valider le contrat et accéder à ma fiche brochure →'}
                 </button>
               </div>
             </div>

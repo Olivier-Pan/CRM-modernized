@@ -67,6 +67,7 @@ export interface BrochureFormData {
   speakers: BrochureSpeaker[];
 
   // Métadonnées backend
+  contract_locked?: boolean;
   is_locked?: boolean;
   updated_at?: string;
 }
@@ -126,4 +127,17 @@ export function getBoothPriceLabel(
 
 export function getEffectiveCompanyName(data: BrochureFormData): string {
   return data.custom_company_name.trim() || data.crm_company_name.trim();
+}
+
+export function isContractComplete(data: BrochureFormData): boolean {
+  return Boolean(
+    data.company_status.trim() &&
+      data.booth_size.trim() &&
+      data.contract_contact_full_name.trim() &&
+      data.contract_contact_role.trim() &&
+      data.contract_contact_email.trim() &&
+      data.contract_contact_phone.trim() &&
+      data.billing_legal_name.trim() &&
+      data.billing_address.trim()
+  );
 }

@@ -7,9 +7,16 @@ import {
   saveExhibitorBrochure,
   uploadExhibitorLogo,
 } from '../api/exhibitor';
-import { BrochureForm } from '../components/BrochureForm';
+import { BrochureStepTwoForm, ContractStepForm } from '../components/BrochureForm';
 import { BrochureLivePreview } from '../components/BrochureLivePreview';
-import { BrochureFormData, getEffectiveCompanyName } from '../types/brochure';
+import {
+  BOOTH_LABELS,
+  BrochureFormData,
+  COMPANY_STATUS_LABELS,
+  getBoothPriceLabel,
+  getEffectiveCompanyName,
+  isContractComplete,
+} from '../types/brochure';
 
 const EMPTY_FORM: BrochureFormData = {
   crm_company_name: '',
@@ -50,8 +57,7 @@ const EMPTY_FORM: BrochureFormData = {
   speakers: [{ full_name: '', role: '' }],
 };
 
-// Champs bloquants pour enregistrer la fiche (Contrat & Stand uniquement)
-const CONTRACT_REQUIRED_FIELDS: Array<{
+const CONTRACT_FIELDS: Array<{
   key: keyof BrochureFormData;
   shortLabel: string;
   label: string;
@@ -60,50 +66,50 @@ const CONTRACT_REQUIRED_FIELDS: Array<{
   {
     key: 'company_status',
     shortLabel: "Statut de l'entreprise",
-    label: "Le statut de l'entreprise est requis pour enregistrer.",
+    label: "Veuillez sélectionner le statut de votre entreprise.",
     targetId: 'brochure_company_status',
+  },
+  {
+    key: 'booth_size',
+    shortLabel: 'Taille du stand souhaitée',
+    label: 'Veuillez choisir une formule de stand.',
+    targetId: 'brochure_booth_size',
   },
   {
     key: 'contract_contact_full_name',
     shortLabel: 'Nom et prénom du destinataire du contrat',
-    label: 'Le nom et prénom du destinataire du contrat sont requis pour enregistrer.',
+    label: 'Le nom et prénom du destinataire du contrat sont obligatoires.',
     targetId: 'contract_contact_full_name',
   },
   {
     key: 'contract_contact_role',
     shortLabel: 'Fonction / poste du destinataire du contrat',
-    label: 'La fonction du destinataire du contrat est requise pour enregistrer.',
+    label: 'La fonction du destinataire du contrat est obligatoire.',
     targetId: 'contract_contact_role',
   },
   {
     key: 'contract_contact_email',
     shortLabel: 'Email du destinataire du contrat',
-    label: "L'adresse mail du destinataire du contrat est requise pour enregistrer.",
+    label: "L'adresse mail du destinataire du contrat est obligatoire.",
     targetId: 'contract_contact_email',
   },
   {
     key: 'contract_contact_phone',
     shortLabel: 'Téléphone du destinataire du contrat',
-    label: 'Le téléphone du destinataire du contrat est requis pour enregistrer.',
+    label: 'Le téléphone du destinataire du contrat est obligatoire.',
     targetId: 'contract_contact_phone',
   },
   {
     key: 'billing_legal_name',
     shortLabel: 'Raison sociale légale',
-    label: 'La raison sociale légale est requise pour enregistrer.',
+    label: 'La raison sociale légale est obligatoire.',
     targetId: 'billing_legal_name',
   },
   {
     key: 'billing_address',
     shortLabel: 'Adresse de facturation',
-    label: "L'adresse de facturation est requise pour enregistrer.",
+    label: "L'adresse de facturation est obligatoire.",
     targetId: 'billing_address',
-  },
-  {
-    key: 'booth_size',
-    shortLabel: 'Taille du stand souhaitée',
-    label: 'La taille du stand souhaitée est requise pour enregistrer.',
-    targetId: 'brochure_booth_size',
   },
 ];
 
@@ -197,6 +203,9 @@ const BEFORE_EVENT_FIELDS: Array<{
 
 export const Registration: React.FC = () => {
   const [data, setData] = useState<BrochureFormData>(EMPTY_FORM);
+  const [persistedData, setPersistedData] = useState<BrochureFormData>(EMPTY_FORM);
+  const [activeStep, setActiveStep] = useState<1 | 2>(1);
+  const [editingContract, setEditingContract] = useState<boolean>(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof BrochureFormData, string>>>({});
@@ -231,7 +240,17 @@ export const Registration: React.FC = () => {
           Array.isArray(brochure.speakers) && brochure.speakers.length > 0
             ? brochure.speakers
             : [{ full_name: '', role: '' }];
-        setData({ ...EMPTY_FORM, ...brochure, speakers });
+        const normalized: BrochureFormData = { ...EMPTY_FORM, ...brochure, speakers };
+        setData(normalized);
+        setPersistedData(normalized);
+
+        if (isContractComplete(normalized)) {
+          setEditingContract(false);
+          setActiveStep(2);
+        } else {
+          setEditingContract(true);
+          setActiveStep(1);
+        }
       })
       .catch((err) => {
         setBannerFeedback({
@@ -242,17 +261,14 @@ export const Registration: React.FC = () => {
       .finally(() => setLoading(false));
   }, []);
 
-  const completedContractCount = CONTRACT_REQUIRED_FIELDS.filter(({ key }) => {
-    const val = data[key];
-    return typeof val === 'string' && val.trim().length > 0;
-  }).length;
-
+  const contractValidated = isContractComplete(persistedData) && !editingContract;
+  const canAccessStepTwo = isContractComplete(persistedData);
   const completedBeforeEventCount = BEFORE_EVENT_FIELDS.filter((f) => f.isFilled(data)).length;
 
-  const validate = (): boolean => {
+  const validateContract = (): boolean => {
     const nextErrors: Partial<Record<keyof BrochureFormData, string>> = {};
 
-    for (const { key, label } of CONTRACT_REQUIRED_FIELDS) {
+    for (const { key, label } of CONTRACT_FIELDS) {
       const value = data[key];
       if (typeof value !== 'string' || !value.trim()) {
         nextErrors[key] = label;
@@ -266,6 +282,14 @@ export const Registration: React.FC = () => {
     ) {
       nextErrors.contract_contact_email = 'Format d’adresse mail invalide.';
     }
+
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
+  const validateStepTwo = (): boolean => {
+    const nextErrors: Partial<Record<keyof BrochureFormData, string>> = {};
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (data.contact_email.trim() && !emailRegex.test(data.contact_email.trim())) {
       nextErrors.contact_email = 'Format d’adresse mail invalide.';
@@ -284,12 +308,73 @@ export const Registration: React.FC = () => {
     }
   };
 
-  const handleSave = async () => {
+  const persistPayload = async (source: BrochureFormData): Promise<BrochureFormData> => {
+    const cleanedSpeakers = source.speakers
+      .map((s) => ({ full_name: s.full_name.trim(), role: s.role.trim() }))
+      .filter((s) => s.full_name || s.role)
+      .slice(0, 8);
+    const saved = await saveExhibitorBrochure({ ...source, speakers: cleanedSpeakers });
+    const nextData: BrochureFormData = {
+      ...source,
+      ...saved,
+      speakers:
+        Array.isArray(saved.speakers) && saved.speakers.length > 0
+          ? saved.speakers
+          : [{ full_name: '', role: '' }],
+    };
+    setData(nextData);
+    setPersistedData(nextData);
+    return nextData;
+  };
+
+  const handleSaveContract = async () => {
     setBannerFeedback(null);
-    if (!validate()) {
+    if (!validateContract()) {
       setBannerFeedback({
         type: 'error',
-        text: 'Certains champs requis pour enregistrer la fiche (contrat) sont manquants ou invalides :',
+        text: 'Certaines informations du contrat sont manquantes ou invalides :',
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    const wasAlreadyValidated = isContractComplete(persistedData);
+    setSaving(true);
+    try {
+      await persistPayload(data);
+      setEditingContract(false);
+      setErrors({});
+
+      if (!wasAlreadyValidated) {
+        setActiveStep(2);
+        setBannerFeedback({
+          type: 'success',
+          text: 'Informations contrat validées ! Complétez maintenant votre fiche brochure ci-dessous (enregistrable en plusieurs fois).',
+        });
+      } else {
+        setBannerFeedback({
+          type: 'success',
+          text: 'Vos modifications contrat ont bien été enregistrées et figées.',
+        });
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      setBannerFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : "Erreur lors de l'enregistrement du contrat.",
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveStepTwo = async () => {
+    setBannerFeedback(null);
+    if (!validateStepTwo()) {
+      setBannerFeedback({
+        type: 'error',
+        text: "Le format de l'adresse mail du contact interne est invalide.",
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -297,21 +382,7 @@ export const Registration: React.FC = () => {
 
     setSaving(true);
     try {
-      const cleanedSpeakers = data.speakers
-        .map((s) => ({ full_name: s.full_name.trim(), role: s.role.trim() }))
-        .filter((s) => s.full_name || s.role)
-        .slice(0, 8);
-      const saved = await saveExhibitorBrochure({ ...data, speakers: cleanedSpeakers });
-      const nextData: BrochureFormData = {
-        ...data,
-        ...saved,
-        speakers:
-          Array.isArray(saved.speakers) && saved.speakers.length > 0
-            ? saved.speakers
-            : [{ full_name: '', role: '' }],
-      };
-      setData(nextData);
-
+      const nextData = await persistPayload(data);
       const remainingBeforeEvent = BEFORE_EVENT_FIELDS.filter((f) => !f.isFilled(nextData)).map(
         ({ id, shortLabel, targetId }) => ({ id, shortLabel, targetId })
       );
@@ -320,8 +391,8 @@ export const Registration: React.FC = () => {
         type: 'success',
         text:
           remainingBeforeEvent.length === 0
-            ? 'Vos informations ont bien été enregistrées et votre dossier NovaTech est complet.'
-            : 'Vos informations ont bien été enregistrées et transmises à l’équipe Genius.',
+            ? 'Votre fiche brochure a bien été enregistrée et votre dossier NovaTech est complet.'
+            : 'Votre fiche brochure a bien été enregistrée et transmise à l’équipe Genius.',
         remainingBeforeEvent,
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -349,9 +420,10 @@ export const Registration: React.FC = () => {
     try {
       const logoUrl = await uploadExhibitorLogo(file);
       setData((prev) => ({ ...prev, logo_url: logoUrl }));
+      setPersistedData((prev) => ({ ...prev, logo_url: logoUrl }));
       setBannerFeedback({
         type: 'success',
-        text: 'Logo importé avec succès. Pensez à enregistrer votre fiche.',
+        text: 'Logo importé avec succès. Pensez à enregistrer votre fiche brochure.',
       });
     } catch (err) {
       setBannerFeedback({
@@ -380,7 +452,7 @@ export const Registration: React.FC = () => {
     );
   }
 
-  const missingContractTargets = CONTRACT_REQUIRED_FIELDS.filter((f) => Boolean(errors[f.key]));
+  const missingContractTargets = CONTRACT_FIELDS.filter((f) => Boolean(errors[f.key]));
 
   return (
     <>
@@ -441,7 +513,7 @@ export const Registration: React.FC = () => {
                   </strong>
                 </div>
                 <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                  Votre demande a bien été transmise à l'équipe Genius. Utilisez ces identifiants
+                  Vos informations contrat ont bien été enregistrées. Utilisez ces identifiants
                   pour revenir compléter ou modifier votre fiche brochure avant le NovaTech.
                 </p>
               </div>
@@ -506,78 +578,84 @@ export const Registration: React.FC = () => {
           </div>
         )}
 
-        <div
-          className={`portal-banner ${data.is_locked ? 'portal-banner--locked' : ''}`}
-          style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-            <div className="portal-banner__meta">
-              <span>
-                Dossier : <strong>{data.crm_company_name}</strong>
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-              <span
-                className={`badge tabular ${
-                  completedContractCount === CONTRACT_REQUIRED_FIELDS.length
-                    ? 'badge--success'
-                    : 'badge--warning'
-                }`}
-              >
-                Contrat (pour enregistrer) : {completedContractCount} /{' '}
-                {CONTRACT_REQUIRED_FIELDS.length}
-              </span>
-
-              <span
-                className={`badge tabular ${
-                  completedBeforeEventCount === BEFORE_EVENT_FIELDS.length
-                    ? 'badge--success'
-                    : 'badge--neutral'
-                }`}
-              >
-                Dossier NovaTech : {completedBeforeEventCount} / {BEFORE_EVENT_FIELDS.length}
-              </span>
-
-              {data.is_locked && (
-                <span className="badge badge--warning">Saisie clôturée (lecture seule)</span>
-              )}
-            </div>
-          </div>
-
-          <div
-            style={{
-              fontSize: '0.84rem',
-              lineHeight: 1.55,
-              paddingTop: 10,
-              borderTop: '1px solid rgba(0, 0, 0, 0.08)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 6,
+        {/* BARRE DE NAVIGATION EN 2 ÉTAPES */}
+        <nav className="stepper-bar" aria-label="Étapes du dossier exposant">
+          <button
+            type="button"
+            onClick={() => {
+              setBannerFeedback(null);
+              setErrors({});
+              setActiveStep(1);
             }}
+            className={`stepper-tab ${activeStep === 1 ? 'stepper-tab--active' : ''} ${
+              contractValidated ? 'stepper-tab--done' : ''
+            }`}
           >
-            <div>
-              <span className="required-pill" style={{ marginLeft: 0 }}>
-                Requis pour enregistrer *
-              </span>{' '}
-              Seules les informations du contrat (sections <strong>03</strong> et{' '}
-              <strong>05</strong>) sont indispensables pour sauvegarder votre fiche dès maintenant.
+            <div className="stepper-tab__left">
+              <span className="stepper-tab__num">{contractValidated ? '✓' : '1'}</span>
+              <div>
+                <span className="stepper-tab__title">Contrat & Stand</span>
+                <span className="stepper-tab__sub">
+                  {data.contract_locked
+                    ? 'Contrat signé et verrouillé'
+                    : contractValidated
+                    ? 'Validé (modifiable avant signature)'
+                    : 'À compléter en premier'}
+                </span>
+              </div>
             </div>
-            <div>
-              <span className="before-event-pill" style={{ marginLeft: 0 }}>
-                Requis avant le NovaTech
-              </span>{' '}
-              Ces informations sont nécessaires pour la brochure et l'organisation du jour J, mais{' '}
-              <strong>n'empêchent pas d'enregistrer votre fiche</strong> et de revenir la
-              compléter plus tard.
+            <span
+              className={`badge ${
+                data.contract_locked
+                  ? 'badge--success'
+                  : contractValidated
+                  ? 'badge--success'
+                  : 'badge--warning'
+              }`}
+            >
+              {data.contract_locked ? 'Signé' : contractValidated ? 'Validé' : 'Étape 1'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            disabled={!canAccessStepTwo}
+            onClick={() => {
+              if (!canAccessStepTwo) return;
+              setBannerFeedback(null);
+              setErrors({});
+              setActiveStep(2);
+            }}
+            className={`stepper-tab ${activeStep === 2 ? 'stepper-tab--active' : ''} ${
+              !canAccessStepTwo ? 'stepper-tab--disabled' : ''
+            }`}
+          >
+            <div className="stepper-tab__left">
+              <span className="stepper-tab__num">2</span>
+              <div>
+                <span className="stepper-tab__title">Fiche Brochure & Jour J</span>
+                <span className="stepper-tab__sub">
+                  {canAccessStepTwo
+                    ? 'Présentation, logo, offres et intervenants'
+                    : "Validez d'abord l'étape 1"}
+                </span>
+              </div>
             </div>
-            <div style={{ color: 'var(--text-secondary)' }}>
-              Les autres champs (sans badge) sont facultatifs, mais plus votre fiche est
-              complète, plus les étudiants disposeront d’informations précises pour préparer
-              leurs échanges avec votre équipe.
-            </div>
-          </div>
-        </div>
+            <span
+              className={`badge tabular ${
+                !canAccessStepTwo
+                  ? 'badge--neutral'
+                  : completedBeforeEventCount === BEFORE_EVENT_FIELDS.length
+                  ? 'badge--success'
+                  : 'badge--accent'
+              }`}
+            >
+              {canAccessStepTwo
+                ? `${completedBeforeEventCount} / ${BEFORE_EVENT_FIELDS.length}`
+                : 'Verrouillé'}
+            </span>
+          </button>
+        </nav>
 
         {bannerFeedback && (
           <div
@@ -594,29 +672,31 @@ export const Registration: React.FC = () => {
           >
             <strong>{bannerFeedback.text}</strong>
 
-            {bannerFeedback.type === 'error' && missingContractTargets.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {missingContractTargets.map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => jumpToField(item.targetId)}
-                    style={{
-                      border: '1px solid #fca5a5',
-                      background: '#fff',
-                      color: '#b91c1c',
-                      borderRadius: 6,
-                      padding: '3px 9px',
-                      fontSize: '0.78rem',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    → {item.shortLabel}
-                  </button>
-                ))}
-              </div>
-            )}
+            {bannerFeedback.type === 'error' &&
+              activeStep === 1 &&
+              missingContractTargets.length > 0 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {missingContractTargets.map((item) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => jumpToField(item.targetId)}
+                      style={{
+                        border: '1px solid #fca5a5',
+                        background: '#fff',
+                        color: '#b91c1c',
+                        borderRadius: 6,
+                        padding: '3px 9px',
+                        fontSize: '0.78rem',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      → {item.shortLabel}
+                    </button>
+                  ))}
+                </div>
+              )}
 
             {bannerFeedback.type === 'success' &&
               bannerFeedback.remainingBeforeEvent &&
@@ -666,17 +746,286 @@ export const Registration: React.FC = () => {
           </div>
         )}
 
-        <div className="portal-grid">
-          <BrochureForm
-            data={data}
-            onChange={setData}
-            onSave={handleSave}
-            onUploadLogo={handleUploadLogo}
-            saving={saving}
-            errors={errors}
-          />
-          <BrochureLivePreview data={data} />
-        </div>
+        {/* =================================================================
+            ÉTAPE 1 : CONTRAT & STAND (FIGÉ UNE FOIS VALIDÉ, MODIFIABLE AVANT SIGNATURE)
+           ================================================================= */}
+        {activeStep === 1 && (
+          <div style={{ maxWidth: 820, margin: '0 auto' }}>
+            {contractValidated ? (
+              <div className="card">
+                <div className="card-header">
+                  <span className="section-index">✓</span>
+                  <div>
+                    <h2>Informations contrat & stand enregistrées</h2>
+                    <p className="card-header__desc">
+                      {data.contract_locked
+                        ? 'Votre contrat a été signé et verrouillé par l’équipe Genius.'
+                        : 'Ces informations sont enregistrées pour l’établissement de votre convention.'}
+                    </p>
+                  </div>
+                </div>
+
+                {data.contract_locked ? (
+                  <div
+                    style={{
+                      marginBottom: 18,
+                      padding: '11px 14px',
+                      borderRadius: 8,
+                      background: '#f0fdf4',
+                      border: '1px solid #bbf7d0',
+                      color: '#166534',
+                      fontSize: '0.85rem',
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    <strong>Contrat validé et signé (verrouillé) :</strong> les informations
+                    ci-dessous ne sont plus modifiables en ligne. Pour toute demande
+                    exceptionnelle, contactez{' '}
+                    <a
+                      href="mailto:olivier.pan@student-cs.fr"
+                      style={{ fontWeight: 700, color: 'inherit', textDecoration: 'underline' }}
+                    >
+                      olivier.pan@student-cs.fr
+                    </a>
+                    .
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      marginBottom: 18,
+                      padding: '11px 14px',
+                      borderRadius: 8,
+                      background: 'var(--bg-subtle)',
+                      border: '1px solid var(--border-subtle)',
+                      color: 'var(--text-secondary)',
+                      fontSize: '0.85rem',
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    Vos données contrat sont figées afin de préserver la cohérence de votre
+                    convention. En cas d'erreur avant la signature du contrat, vous pouvez encore
+                    les corriger via le bouton ci-dessous.
+                  </div>
+                )}
+
+                <div className="contract-summary-grid">
+                  <div className="contract-summary-item">
+                    <div className="contract-summary-item__label">Entreprise</div>
+                    <div className="contract-summary-item__value">{data.crm_company_name}</div>
+                  </div>
+
+                  <div className="contract-summary-item">
+                    <div className="contract-summary-item__label">Statut tarifaire</div>
+                    <div className="contract-summary-item__value">
+                      {data.company_status
+                        ? COMPANY_STATUS_LABELS[data.company_status].title
+                        : '—'}
+                    </div>
+                  </div>
+
+                  <div className="contract-summary-item">
+                    <div className="contract-summary-item__label">Formule de stand</div>
+                    <div className="contract-summary-item__value">
+                      {data.booth_size
+                        ? `${BOOTH_LABELS[data.booth_size].title} (${getBoothPriceLabel(
+                            data.booth_size,
+                            data.company_status
+                          )})`
+                        : '—'}
+                    </div>
+                  </div>
+
+                  <div className="contract-summary-item">
+                    <div className="contract-summary-item__label">Zone de pitch (10 min)</div>
+                    <div className="contract-summary-item__value">
+                      {data.pitch_zone === null || data.pitch_zone === undefined
+                        ? 'Non précisé'
+                        : data.pitch_zone
+                        ? 'Oui'
+                        : 'Non'}
+                    </div>
+                  </div>
+
+                  <div className="contract-summary-item">
+                    <div className="contract-summary-item__label">Destinataire du contrat</div>
+                    <div className="contract-summary-item__value">
+                      {data.contract_contact_full_name} ({data.contract_contact_role})
+                    </div>
+                  </div>
+
+                  <div className="contract-summary-item">
+                    <div className="contract-summary-item__label">Coordonnées signataire</div>
+                    <div className="contract-summary-item__value">
+                      {data.contract_contact_email} · {data.contract_contact_phone}
+                    </div>
+                  </div>
+
+                  <div className="contract-summary-item">
+                    <div className="contract-summary-item__label">Raison sociale légale</div>
+                    <div className="contract-summary-item__value">{data.billing_legal_name}</div>
+                  </div>
+
+                  <div className="contract-summary-item">
+                    <div className="contract-summary-item__label">Adresse de facturation</div>
+                    <div className="contract-summary-item__value">{data.billing_address}</div>
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    marginTop: 22,
+                    paddingTop: 16,
+                    borderTop: '1px solid var(--border-subtle)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 12,
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  {!data.contract_locked && !data.is_locked ? (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => {
+                        setBannerFeedback(null);
+                        setErrors({});
+                        setEditingContract(true);
+                      }}
+                    >
+                      Modifier les informations contrat
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => {
+                      setBannerFeedback(null);
+                      setActiveStep(2);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                  >
+                    Continuer vers la fiche brochure (Étape 2) →
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div
+                  className="portal-banner"
+                  style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6 }}
+                >
+                  <strong style={{ fontSize: '0.98rem' }}>
+                    Étape 1 · Renseignez les informations du contrat et du stand
+                  </strong>
+                  <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                    Complétez l'ensemble des champs ci-dessous pour valider votre dossier
+                    contractuel et accéder à la création de votre fiche brochure.
+                  </p>
+                </div>
+
+                <ContractStepForm
+                  data={data}
+                  onChange={setData}
+                  onSaveContract={handleSaveContract}
+                  onCancelEdit={
+                    isContractComplete(persistedData)
+                      ? () => {
+                          setData(persistedData);
+                          setErrors({});
+                          setBannerFeedback(null);
+                          setEditingContract(false);
+                        }
+                      : undefined
+                  }
+                  saving={saving}
+                  errors={errors}
+                  isReediting={isContractComplete(persistedData)}
+                />
+              </>
+            )}
+          </div>
+        )}
+
+        {/* =================================================================
+            ÉTAPE 2 : FICHE BROCHURE & JOUR J (AVEC LÉGENDE PASTILLE AMBRE)
+           ================================================================= */}
+        {activeStep === 2 && (
+          <>
+            <div
+              className={`portal-banner ${data.is_locked ? 'portal-banner--locked' : ''}`}
+              style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 10,
+                }}
+              >
+                <div className="portal-banner__meta">
+                  <span>
+                    Dossier : <strong>{data.crm_company_name}</strong>
+                  </span>
+                </div>
+                {data.is_locked && (
+                  <span className="badge badge--warning">Saisie clôturée (lecture seule)</span>
+                )}
+              </div>
+
+              <div
+                style={{
+                  fontSize: '0.85rem',
+                  lineHeight: 1.55,
+                  paddingTop: 8,
+                  borderTop: '1px solid rgba(0, 0, 0, 0.08)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 5,
+                }}
+              >
+                <div>
+                  <span
+                    className="req-dot"
+                    style={{ marginLeft: 0, marginRight: 8 }}
+                    aria-hidden="true"
+                  />
+                  <strong>Pastille ambre :</strong> indique les questions{' '}
+                  <strong>requises avant le NovaTech</strong> (nécessaires pour la brochure et
+                  l'organisation du jour J). Elles n'empêchent pas d'enregistrer votre avancement
+                  et de revenir compléter votre fiche plus tard.
+                </div>
+                <div style={{ color: 'var(--text-secondary)' }}>
+                  Les autres champs (sans pastille) sont facultatifs, mais plus votre fiche est
+                  complète, plus les étudiants disposeront d’informations précises pour préparer
+                  leurs échanges avec votre équipe.
+                </div>
+              </div>
+            </div>
+
+            <div className="portal-grid">
+              <BrochureStepTwoForm
+                data={data}
+                onChange={setData}
+                onSave={handleSaveStepTwo}
+                onUploadLogo={handleUploadLogo}
+                onBackToContract={() => {
+                  setBannerFeedback(null);
+                  setActiveStep(1);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                saving={saving}
+                errors={errors}
+              />
+              <BrochureLivePreview data={data} />
+            </div>
+          </>
+        )}
       </main>
     </>
   );

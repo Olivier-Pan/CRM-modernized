@@ -276,6 +276,9 @@ pub async fn register_exhibitor(
     if contract_name.is_empty() || contract_role.is_empty() || contract_email.is_empty() || contract_phone.is_empty() {
         return Err((StatusCode::BAD_REQUEST, "Tous les champs du destinataire du contrat sont obligatoires.".to_string()));
     }
+    if payload.billing_legal_name.trim().is_empty() || payload.billing_address.trim().is_empty() {
+        return Err((StatusCode::BAD_REQUEST, "La raison sociale légale et l'adresse de facturation sont obligatoires.".to_string()));
+    }
     if !is_valid_email(contract_email) {
         return Err((StatusCode::BAD_REQUEST, "Le format de l'email du destinataire du contrat est invalide.".to_string()));
     }
@@ -539,6 +542,8 @@ pub struct BrochurePayload {
     pub speakers: Vec<BrochureSpeaker>,
 
     #[serde(default)]
+    pub contract_locked: bool,
+    #[serde(default)]
     pub is_locked: bool,
     pub updated_at: Option<String>,
 }
@@ -580,6 +585,7 @@ struct BrochureRow {
     booth_size: String,
     pitch_zone: Option<bool>,
     speakers: String,
+    contract_locked: bool,
     is_locked: bool,
     updated_at: Option<String>,
 }
@@ -605,7 +611,7 @@ async fn load_brochure_for_company(
             locations, company_status, billing_legal_name, billing_address,
             contract_contact_full_name, contract_contact_role, contract_contact_email, contract_contact_phone,
             contact_full_name, contact_email, contact_phone,
-            booth_size, pitch_zone, speakers, is_locked, updated_at
+            booth_size, pitch_zone, speakers, contract_locked, is_locked, updated_at
         FROM company_brochures
         WHERE company_id = ?
         "#,
@@ -653,6 +659,7 @@ async fn load_brochure_for_company(
             booth_size: String::new(),
             pitch_zone: None,
             speakers: vec![],
+            contract_locked: false,
             is_locked: false,
             updated_at: None,
         });
@@ -703,6 +710,7 @@ async fn load_brochure_for_company(
         booth_size: r.booth_size,
         pitch_zone: r.pitch_zone,
         speakers,
+        contract_locked: r.contract_locked,
         is_locked: r.is_locked,
         updated_at: r.updated_at,
     })
@@ -718,23 +726,66 @@ pub async fn get_exhibitor_brochure(
 }
 
 /// PUT /api/exhibitor/brochure
+#[derive(Debug, FromRow)]
+struct ExistingContractState {
+    is_locked: bool,
+    contract_locked: bool,
+    company_status: String,
+    billing_legal_name: String,
+    billing_address: String,
+    contract_contact_full_name: String,
+    contract_contact_role: String,
+    contract_contact_email: String,
+    contract_contact_phone: String,
+    booth_size: String,
+    pitch_zone: Option<bool>,
+}
+
 pub async fn update_exhibitor_brochure(
     State(state): State<Arc<AppState>>,
     RequireCompany(claims): RequireCompany,
     Json(body): Json<BrochurePayload>,
 ) -> Result<Json<BrochurePayload>, (StatusCode, String)> {
-    let locked: Option<bool> =
-        sqlx::query_scalar("SELECT is_locked FROM company_brochures WHERE company_id = ?")
-            .bind(&claims.sub)
-            .fetch_optional(&state.db)
-            .await
-            .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    let existing = sqlx::query_as::<_, ExistingContractState>(
+        r#"
+        SELECT
+            is_locked, contract_locked, company_status, billing_legal_name, billing_address,
+            contract_contact_full_name, contract_contact_role, contract_contact_email, contract_contact_phone,
+            booth_size, pitch_zone
+        FROM company_brochures
+        WHERE company_id = ?
+        "#,
+    )
+    .bind(&claims.sub)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
-    if locked.unwrap_or(false) {
-        return Err((
-            StatusCode::FORBIDDEN,
-            "La période de saisie est clôturée.".to_string(),
-        ));
+    if let Some(ref cur) = existing {
+        if cur.is_locked {
+            return Err((
+                StatusCode::FORBIDDEN,
+                "La période de saisie est clôturée.".to_string(),
+            ));
+        }
+        if cur.contract_locked {
+            let contract_changed = cur.company_status.trim() != body.company_status.trim()
+                || cur.billing_legal_name.trim() != body.billing_legal_name.trim()
+                || cur.billing_address.trim() != body.billing_address.trim()
+                || cur.contract_contact_full_name.trim() != body.contract_contact_full_name.trim()
+                || cur.contract_contact_role.trim() != body.contract_contact_role.trim()
+                || cur.contract_contact_email.trim() != body.contract_contact_email.trim()
+                || cur.contract_contact_phone.trim() != body.contract_contact_phone.trim()
+                || cur.booth_size.trim() != body.booth_size.trim()
+                || cur.pitch_zone != body.pitch_zone;
+
+            if contract_changed {
+                return Err((
+                    StatusCode::FORBIDDEN,
+                    "Les informations du contrat ont été verrouillées après signature. Contactez olivier.pan@student-cs.fr pour toute demande de modification.".to_string(),
+                ));
+            }
+        }
     }
 
     let required = [
@@ -744,6 +795,8 @@ pub async fn update_exhibitor_brochure(
         (&body.contract_contact_role, "La fonction du destinataire du contrat est obligatoire."),
         (&body.contract_contact_email, "Le mail du destinataire du contrat est obligatoire."),
         (&body.contract_contact_phone, "Le téléphone du destinataire du contrat est obligatoire."),
+        (&body.billing_legal_name, "La raison sociale légale est obligatoire."),
+        (&body.billing_address, "L'adresse de facturation est obligatoire."),
     ];
     for (val, msg) in required {
         if val.trim().is_empty() {
@@ -953,4 +1006,45 @@ pub async fn get_company_brochure_readonly(
     verify_crm_staff(&state, &headers).await?;
     let payload = load_brochure_for_company(&state.db, &company_id).await?;
     Ok(Json(payload))
+}
+#[derive(Debug, Deserialize)]
+pub struct SetContractLockRequest {
+    pub locked: bool,
+}
+
+/// POST /api/companies/:id/brochure/contract-lock (Admin CRM uniquement)
+pub async fn set_company_contract_lock(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path(company_id): Path<String>,
+    Json(payload): Json<SetContractLockRequest>,
+) -> Result<Json<BrochurePayload>, (StatusCode, String)> {
+    crate::routes::companies::ensure_admin_staff(&state, &headers).await?;
+
+    let company_exists: Option<String> =
+        sqlx::query_scalar("SELECT id FROM companies WHERE id = ?")
+            .bind(&company_id)
+            .fetch_optional(&state.db)
+            .await
+            .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    if company_exists.is_none() {
+        return Err((StatusCode::NOT_FOUND, "Entreprise introuvable".to_string()));
+    }
+
+    sqlx::query(
+        r#"
+        INSERT INTO company_brochures (company_id, contract_locked)
+        VALUES (?1, ?2)
+        ON CONFLICT(company_id) DO UPDATE SET contract_locked = excluded.contract_locked
+        "#,
+    )
+    .bind(&company_id)
+    .bind(payload.locked)
+    .execute(&state.db)
+    .await
+    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    let updated = load_brochure_for_company(&state.db, &company_id).await?;
+    Ok(Json(updated))
 }

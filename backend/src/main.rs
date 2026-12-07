@@ -90,6 +90,7 @@ fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/companies/:id/regenerate-password", axum::routing::post(routes::companies::regenerate_password))
         .route("/api/companies/:id/internal-remark", axum::routing::put(routes::companies::update_internal_remark))
         .route("/api/companies/:id/brochure", axum::routing::get(routes::brochure::get_company_brochure_readonly))
+        .route("/api/companies/:id/brochure/contract-lock", axum::routing::post(routes::brochure::set_company_contract_lock))
 
         // Portail Exposant (Login, Brochure & Logo)
         .route("/api/exhibitor/login", axum::routing::post(routes::brochure::login_exhibitor))

@@ -12,20 +12,355 @@ import {
   MAX_SPEAKERS,
 } from '../types/brochure';
 
-interface BrochureFormProps {
+interface ContractStepFormProps {
+  data: BrochureFormData;
+  onChange: (next: BrochureFormData) => void;
+  onSaveContract: () => Promise<void>;
+  onCancelEdit?: () => void;
+  saving: boolean;
+  errors: Partial<Record<keyof BrochureFormData, string>>;
+  isReediting: boolean;
+}
+
+const ReqDot: React.FC = () => (
+  <span
+    className="req-dot"
+    title="Requis avant le NovaTech"
+    aria-label="Requis avant le NovaTech"
+  />
+);
+
+export const ContractStepForm: React.FC<ContractStepFormProps> = ({
+  data,
+  onChange,
+  onSaveContract,
+  onCancelEdit,
+  saving,
+  errors,
+  isReediting,
+}) => {
+  const disabled = Boolean(data.is_locked || data.contract_locked);
+
+  const update = <K extends keyof BrochureFormData>(key: K, value: BrochureFormData[K]) => {
+    onChange({ ...data, [key]: value });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await onSaveContract();
+  };
+
+  return (
+    <form className="portal-main" onSubmit={handleSubmit} noValidate>
+      {/* 01. STATUT DE L'ENTREPRISE */}
+      <section className="card">
+        <div className="card-header">
+          <span className="section-index">01</span>
+          <div>
+            <h2>Statut de l'entreprise</h2>
+            <p className="card-header__desc">
+              Détermine le tarif applicable pour votre participation au NovaTech.
+            </p>
+          </div>
+        </div>
+
+        <div className="form-stack">
+          <div className="field-group" id="brochure_company_status" tabIndex={-1}>
+            <label className="field-label">Statut de l'entreprise</label>
+            <div className="form-grid-2">
+              {(Object.keys(COMPANY_STATUS_LABELS) as Exclude<CompanyStatus, ''>[]).map((st) => {
+                const selected = data.company_status === st;
+                return (
+                  <label
+                    key={st}
+                    className={`choice-pill ${selected ? 'choice-pill--active' : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name="brochure_company_status"
+                      checked={selected}
+                      disabled={disabled}
+                      onChange={() => update('company_status', st)}
+                    />
+                    <div>
+                      <strong>{COMPANY_STATUS_LABELS[st].title}</strong>
+                      <span className="choice-pill__desc">
+                        {COMPANY_STATUS_LABELS[st].details}
+                      </span>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+            {errors.company_status && (
+              <span className="field-error">{errors.company_status}</span>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 02. STAND & ZONE DE PITCH */}
+      <section className="card">
+        <div className="card-header">
+          <span className="section-index">02</span>
+          <div>
+            <h2>Stand & Zone de pitch</h2>
+            <p className="card-header__desc">
+              Formule de stand souhaitée et participation éventuelle aux créneaux de pitch.
+            </p>
+          </div>
+        </div>
+
+        <div className="form-stack">
+          <div className="field-group" id="brochure_booth_size" tabIndex={-1}>
+            <label className="field-label">Taille du stand souhaitée</label>
+            <div className="form-stack" style={{ gap: 10 }}>
+              {(Object.keys(BOOTH_LABELS) as Exclude<BoothSize, ''>[]).map((size) => {
+                const selected = data.booth_size === size;
+                const price = getBoothPriceLabel(size, data.company_status);
+                return (
+                  <label
+                    key={size}
+                    className={`choice-pill ${selected ? 'choice-pill--active' : ''}`}
+                    style={{ justifyContent: 'space-between', alignItems: 'center' }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                      <input
+                        type="radio"
+                        name="booth_size"
+                        checked={selected}
+                        disabled={disabled}
+                        onChange={() => update('booth_size', size)}
+                      />
+                      <div>
+                        <strong>{BOOTH_LABELS[size].title}</strong>
+                        <span className="choice-pill__desc">{BOOTH_LABELS[size].details}</span>
+                      </div>
+                    </div>
+                    <span className="badge badge--accent tabular" style={{ flexShrink: 0 }}>
+                      {price}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            {errors.booth_size && <span className="field-error">{errors.booth_size}</span>}
+          </div>
+
+          <div className="field-group">
+            <label className="field-label">
+              J'aimerais participer à la zone de pitch sur un créneau de 10 minutes{' '}
+              <span style={{ fontWeight: 500, color: 'var(--text-muted)' }}>
+                (dans la limite des places disponibles)
+              </span>
+            </label>
+            <span className="field-hint" style={{ display: 'block', marginBottom: 6 }}>
+              Sous réserve de disponibilité des créneaux le jour du NovaTech.
+            </span>
+            <div className="inline-radio-group">
+              {[
+                { label: 'Oui', val: true },
+                { label: 'Non', val: false },
+              ].map((opt) => (
+                <label
+                  key={opt.label}
+                  className={`choice-pill ${
+                    data.pitch_zone === opt.val ? 'choice-pill--active' : ''
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="pitch_zone"
+                    checked={data.pitch_zone === opt.val}
+                    disabled={disabled}
+                    onChange={() => update('pitch_zone', opt.val)}
+                  />
+                  <span>{opt.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 03. DESTINATAIRE DU CONTRAT & FACTURATION */}
+      <section className="card">
+        <div className="card-header">
+          <span className="section-index">03</span>
+          <div>
+            <h2>Destinataire du contrat & Facturation</h2>
+            <p className="card-header__desc">
+              Personne habilitée à recevoir et signer la convention (non publié dans la brochure).
+            </p>
+          </div>
+        </div>
+
+        <div className="form-stack">
+          <div className="form-grid-2">
+            <div className="field-group">
+              <label className="field-label" htmlFor="contract_contact_full_name">
+                Nom et Prénom
+              </label>
+              <input
+                id="contract_contact_full_name"
+                type="text"
+                className={`input ${errors.contract_contact_full_name ? 'input--error' : ''}`}
+                placeholder="Ex. Camille Martin"
+                value={data.contract_contact_full_name}
+                disabled={disabled}
+                onChange={(e) => update('contract_contact_full_name', e.target.value)}
+              />
+              {errors.contract_contact_full_name && (
+                <span className="field-error">{errors.contract_contact_full_name}</span>
+              )}
+            </div>
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="contract_contact_role">
+                Fonction / Poste
+              </label>
+              <input
+                id="contract_contact_role"
+                type="text"
+                className={`input ${errors.contract_contact_role ? 'input--error' : ''}`}
+                placeholder="Ex. Campus Manager, DRH..."
+                value={data.contract_contact_role}
+                disabled={disabled}
+                onChange={(e) => update('contract_contact_role', e.target.value)}
+              />
+              {errors.contract_contact_role && (
+                <span className="field-error">{errors.contract_contact_role}</span>
+              )}
+            </div>
+          </div>
+
+          <div className="form-grid-2">
+            <div className="field-group">
+              <label className="field-label" htmlFor="contract_contact_email">
+                Mail
+              </label>
+              <input
+                id="contract_contact_email"
+                type="email"
+                className={`input ${errors.contract_contact_email ? 'input--error' : ''}`}
+                placeholder="camille.martin@entreprise.fr"
+                value={data.contract_contact_email}
+                disabled={disabled}
+                onChange={(e) => update('contract_contact_email', e.target.value)}
+              />
+              {errors.contract_contact_email && (
+                <span className="field-error">{errors.contract_contact_email}</span>
+              )}
+            </div>
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="contract_contact_phone">
+                Téléphone
+              </label>
+              <input
+                id="contract_contact_phone"
+                type="tel"
+                className={`input ${errors.contract_contact_phone ? 'input--error' : ''}`}
+                placeholder="06 12 34 56 78"
+                value={data.contract_contact_phone}
+                disabled={disabled}
+                onChange={(e) => update('contract_contact_phone', e.target.value)}
+              />
+              {errors.contract_contact_phone && (
+                <span className="field-error">{errors.contract_contact_phone}</span>
+              )}
+            </div>
+          </div>
+
+          <div className="form-grid-2">
+            <div className="field-group">
+              <label className="field-label" htmlFor="billing_legal_name">
+                Raison sociale légale
+              </label>
+              <input
+                id="billing_legal_name"
+                type="text"
+                className={`input ${errors.billing_legal_name ? 'input--error' : ''}`}
+                placeholder="Ex. Entreprise SAS"
+                value={data.billing_legal_name}
+                disabled={disabled}
+                onChange={(e) => update('billing_legal_name', e.target.value)}
+              />
+              {errors.billing_legal_name && (
+                <span className="field-error">{errors.billing_legal_name}</span>
+              )}
+            </div>
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="billing_address">
+                Adresse de facturation
+              </label>
+              <input
+                id="billing_address"
+                type="text"
+                className={`input ${errors.billing_address ? 'input--error' : ''}`}
+                placeholder="Ex. 12 avenue de l'Opéra, 75001 Paris"
+                value={data.billing_address}
+                disabled={disabled}
+                onChange={(e) => update('billing_address', e.target.value)}
+              />
+              {errors.billing_address && (
+                <span className="field-error">{errors.billing_address}</span>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {!disabled && (
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            alignItems: 'center',
+            gap: 10,
+            flexWrap: 'wrap',
+          }}
+        >
+          {isReediting && onCancelEdit && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={saving}
+              onClick={onCancelEdit}
+            >
+              Annuler
+            </button>
+          )}
+          <button type="submit" className="btn btn-primary" disabled={saving}>
+            {saving
+              ? 'Enregistrement en cours...'
+              : isReediting
+              ? 'Enregistrer les modifications contrat'
+              : 'Valider le contrat et passer à la fiche brochure →'}
+          </button>
+        </div>
+      )}
+    </form>
+  );
+};
+
+interface BrochureStepTwoFormProps {
   data: BrochureFormData;
   onChange: (next: BrochureFormData) => void;
   onSave: () => Promise<void>;
   onUploadLogo: (file: File) => Promise<void>;
+  onBackToContract: () => void;
   saving: boolean;
   errors: Partial<Record<keyof BrochureFormData, string>>;
 }
 
-export const BrochureForm: React.FC<BrochureFormProps> = ({
+export const BrochureStepTwoForm: React.FC<BrochureStepTwoFormProps> = ({
   data,
   onChange,
   onSave,
   onUploadLogo,
+  onBackToContract,
   saving,
   errors,
 }) => {
@@ -111,7 +446,6 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
               Informations publiées dans la brochure officielle distribuée aux étudiants.
             </p>
           </div>
-          <span className="section-badge--before-event">À compléter avant le NovaTech</span>
         </div>
 
         <div className="form-stack">
@@ -159,6 +493,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="sector">
                 Secteur d'activité
+                <ReqDot />
               </label>
               <input
                 id="sector"
@@ -174,7 +509,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="website">
                 Site web
-                <span className="before-event-pill">Requis avant le NovaTech</span>
+                <ReqDot />
               </label>
               <input
                 id="website"
@@ -192,7 +527,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="headcount">
                 Effectif
-                <span className="before-event-pill">Requis avant le NovaTech</span>
+                <ReqDot />
               </label>
               <input
                 id="headcount"
@@ -224,7 +559,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
           <div className="field-group">
             <label className="field-label" htmlFor="address">
               Adresse
-              <span className="before-event-pill">Requis avant le NovaTech</span>
+              <ReqDot />
             </label>
             <input
               id="address"
@@ -337,7 +672,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
           <div className="field-group" id="logo_upload_zone" tabIndex={-1}>
             <label className="field-label">
               Logo haute définition (PNG transparent ou SVG recommandé)
-              <span className="before-event-pill">Requis avant le NovaTech</span>
+              <ReqDot />
             </label>
             {!disabled && (
               <label
@@ -400,7 +735,6 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
               Contenu éditorial présenté aux élèves-ingénieurs sur votre fiche brochure.
             </p>
           </div>
-          <span className="section-badge--before-event">À compléter avant le NovaTech</span>
         </div>
 
         <div className="form-stack">
@@ -408,7 +742,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="label-row">
               <label className="field-label" htmlFor="presentation">
                 Présentation de l'entreprise
-                <span className="before-event-pill">Requis avant le NovaTech</span>
+                <ReqDot />
               </label>
               <span
                 className={`char-counter ${
@@ -433,7 +767,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
           <div className="field-group" id="contract_types_group" tabIndex={-1}>
             <label className="field-label">
               Types de contrat proposés
-              <span className="before-event-pill">Requis avant le NovaTech</span>
+              <ReqDot />
             </label>
             <div className="choice-grid">
               {(Object.keys(CONTRACT_LABELS) as ContractOption[]).map((option) => {
@@ -484,7 +818,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
           <div className="field-group">
             <label className="field-label" htmlFor="roles_offered">
               Métiers (quels métiers offrez-vous ?)
-              <span className="before-event-pill">Requis avant le NovaTech</span>
+              <ReqDot />
             </label>
             <textarea
               id="roles_offered"
@@ -500,7 +834,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
           <div className="field-group">
             <label className="field-label" htmlFor="sought_profiles">
               Profils recherchés
-              <span className="before-event-pill">Requis avant le NovaTech</span>
+              <ReqDot />
             </label>
             <textarea
               id="sought_profiles"
@@ -589,198 +923,24 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
       </section>
 
       {/* =====================================================================
-          03. DESTINATAIRE DU CONTRAT & FACTURATION (INTERNE GENIUS UNIQUEMENT)
+          03. CONTACT INTERNE (INTERNE GENIUS UNIQUEMENT)
          ===================================================================== */}
       <section className="card">
         <div className="card-header">
           <span className="section-index">03</span>
-          <div>
-            <h2>Destinataire du contrat & Facturation</h2>
-            <p className="card-header__desc">
-              Usage interne Genius uniquement (non publié dans la brochure).
-            </p>
-          </div>
-          <span className="section-badge--contract">Requis pour enregistrer</span>
-        </div>
-
-        <div className="form-stack">
-          <div className="field-group" id="brochure_company_status" tabIndex={-1}>
-            <label className="field-label">
-              Statut de l'entreprise
-              <span className="required-pill">Requis pour enregistrer *</span>
-            </label>
-            <div className="form-grid-2">
-              {(Object.keys(COMPANY_STATUS_LABELS) as Exclude<CompanyStatus, ''>[]).map((st) => {
-                const selected = data.company_status === st;
-                return (
-                  <label
-                    key={st}
-                    className={`choice-pill ${selected ? 'choice-pill--active' : ''}`}
-                  >
-                    <input
-                      type="radio"
-                      name="brochure_company_status"
-                      checked={selected}
-                      disabled={disabled}
-                      onChange={() => update('company_status', st)}
-                    />
-                    <div>
-                      <strong>{COMPANY_STATUS_LABELS[st].title}</strong>
-                      <span className="choice-pill__desc">
-                        {COMPANY_STATUS_LABELS[st].details}
-                      </span>
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
-            {errors.company_status && (
-              <span className="field-error">{errors.company_status}</span>
-            )}
-          </div>
-
-          <div className="form-grid-2">
-            <div className="field-group">
-              <label className="field-label" htmlFor="contract_contact_full_name">
-                Nom et Prénom
-                <span className="required-pill">Requis pour enregistrer *</span>
-              </label>
-              <input
-                id="contract_contact_full_name"
-                type="text"
-                className={`input ${errors.contract_contact_full_name ? 'input--error' : ''}`}
-                placeholder="Ex. Camille Martin"
-                value={data.contract_contact_full_name}
-                disabled={disabled}
-                onChange={(e) => update('contract_contact_full_name', e.target.value)}
-              />
-              {errors.contract_contact_full_name && (
-                <span className="field-error">{errors.contract_contact_full_name}</span>
-              )}
-            </div>
-
-            <div className="field-group">
-              <label className="field-label" htmlFor="contract_contact_role">
-                Fonction / Poste
-                <span className="required-pill">Requis pour enregistrer *</span>
-              </label>
-              <input
-                id="contract_contact_role"
-                type="text"
-                className={`input ${errors.contract_contact_role ? 'input--error' : ''}`}
-                placeholder="Ex. Campus Manager, DRH..."
-                value={data.contract_contact_role}
-                disabled={disabled}
-                onChange={(e) => update('contract_contact_role', e.target.value)}
-              />
-              {errors.contract_contact_role && (
-                <span className="field-error">{errors.contract_contact_role}</span>
-              )}
-            </div>
-          </div>
-
-          <div className="form-grid-2">
-            <div className="field-group">
-              <label className="field-label" htmlFor="contract_contact_email">
-                Mail
-                <span className="required-pill">Requis pour enregistrer *</span>
-              </label>
-              <input
-                id="contract_contact_email"
-                type="email"
-                className={`input ${errors.contract_contact_email ? 'input--error' : ''}`}
-                placeholder="camille.martin@entreprise.fr"
-                value={data.contract_contact_email}
-                disabled={disabled}
-                onChange={(e) => update('contract_contact_email', e.target.value)}
-              />
-              {errors.contract_contact_email && (
-                <span className="field-error">{errors.contract_contact_email}</span>
-              )}
-            </div>
-
-            <div className="field-group">
-              <label className="field-label" htmlFor="contract_contact_phone">
-                Téléphone
-                <span className="required-pill">Requis pour enregistrer *</span>
-              </label>
-              <input
-                id="contract_contact_phone"
-                type="tel"
-                className={`input ${errors.contract_contact_phone ? 'input--error' : ''}`}
-                placeholder="06 12 34 56 78"
-                value={data.contract_contact_phone}
-                disabled={disabled}
-                onChange={(e) => update('contract_contact_phone', e.target.value)}
-              />
-              {errors.contract_contact_phone && (
-                <span className="field-error">{errors.contract_contact_phone}</span>
-              )}
-            </div>
-          </div>
-
-          <div className="form-grid-2">
-            <div className="field-group">
-              <label className="field-label" htmlFor="billing_legal_name">
-                Raison sociale légale
-                <span className="required-pill">Requis pour enregistrer *</span>
-              </label>
-              <input
-                id="billing_legal_name"
-                type="text"
-                className={`input ${errors.billing_legal_name ? 'input--error' : ''}`}
-                placeholder="Ex. Entreprise SAS"
-                value={data.billing_legal_name}
-                disabled={disabled}
-                onChange={(e) => update('billing_legal_name', e.target.value)}
-              />
-              {errors.billing_legal_name && (
-                <span className="field-error">{errors.billing_legal_name}</span>
-              )}
-            </div>
-
-            <div className="field-group">
-              <label className="field-label" htmlFor="billing_address">
-                Adresse de facturation
-                <span className="required-pill">Requis pour enregistrer *</span>
-              </label>
-              <input
-                id="billing_address"
-                type="text"
-                className={`input ${errors.billing_address ? 'input--error' : ''}`}
-                placeholder="Ex. 12 avenue de l'Opéra, 75001 Paris"
-                value={data.billing_address}
-                disabled={disabled}
-                onChange={(e) => update('billing_address', e.target.value)}
-              />
-              {errors.billing_address && (
-                <span className="field-error">{errors.billing_address}</span>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          04. CONTACT INTERNE (INTERNE GENIUS UNIQUEMENT)
-         ===================================================================== */}
-      <section className="card">
-        <div className="card-header">
-          <span className="section-index">04</span>
           <div>
             <h2>Contact interne</h2>
             <p className="card-header__desc">
               Usage interne Genius uniquement (non publié dans la brochure) pour coordonner les informations entre votre entreprise et GeniusCS.
             </p>
           </div>
-          <span className="section-badge--before-event">À compléter avant le NovaTech</span>
         </div>
 
         <div className="form-stack">
           <div className="field-group">
             <label className="field-label" htmlFor="contact_full_name">
               Nom et Prénom
-              <span className="before-event-pill">Requis avant le NovaTech</span>
+              <ReqDot />
             </label>
             <input
               id="contact_full_name"
@@ -797,7 +957,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="contact_email">
                 Mail
-                <span className="before-event-pill">Requis avant le NovaTech</span>
+                <ReqDot />
               </label>
               <input
                 id="contact_email"
@@ -816,7 +976,7 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="contact_phone">
                 Téléphone
-                <span className="before-event-pill">Requis avant le NovaTech</span>
+                <ReqDot />
               </label>
               <input
                 id="contact_phone"
@@ -833,111 +993,20 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
       </section>
 
       {/* =====================================================================
-          05. STAND & ZONE DE PITCH (LOGISTIQUE GENIUS)
+          04. INTERVENANTS PRÉSENTS LE JOUR DU NOVATECH (INTERNE GENIUS)
          ===================================================================== */}
       <section className="card">
         <div className="card-header">
-          <span className="section-index">05</span>
-          <div>
-            <h2>Stand & Zone de pitch</h2>
-            <p className="card-header__desc">
-              Vos besoins logistiques pour le jour du NovaTech (usage interne Genius).
-            </p>
-          </div>
-          <span className="section-badge--contract">Requis pour enregistrer</span>
-        </div>
-
-        <div className="form-stack">
-          <div className="field-group" id="brochure_booth_size" tabIndex={-1}>
-            <label className="field-label">
-              Taille du stand souhaitée
-              <span className="required-pill">Requis pour enregistrer *</span>
-            </label>
-            <div className="form-stack" style={{ gap: 10 }}>
-              {(Object.keys(BOOTH_LABELS) as Exclude<BoothSize, ''>[]).map((size) => {
-                const selected = data.booth_size === size;
-                const price = getBoothPriceLabel(size, data.company_status);
-                return (
-                  <label
-                    key={size}
-                    className={`choice-pill ${selected ? 'choice-pill--active' : ''}`}
-                    style={{ justifyContent: 'space-between', alignItems: 'center' }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-                      <input
-                        type="radio"
-                        name="booth_size"
-                        checked={selected}
-                        disabled={disabled}
-                        onChange={() => update('booth_size', size)}
-                      />
-                      <div>
-                        <strong>{BOOTH_LABELS[size].title}</strong>
-                        <span className="choice-pill__desc">{BOOTH_LABELS[size].details}</span>
-                      </div>
-                    </div>
-                    <span className="badge badge--accent tabular" style={{ flexShrink: 0 }}>
-                      {price}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-            {errors.booth_size && <span className="field-error">{errors.booth_size}</span>}
-          </div>
-
-          <div className="field-group">
-            <label className="field-label">
-              J'aimerais participer à la zone de pitch sur un créneau de 10 minutes{' '}
-              <span style={{ fontWeight: 500, color: 'var(--text-muted)' }}>
-                (dans la limite des places disponibles)
-              </span>
-            </label>
-            <span className="field-hint" style={{ display: 'block', marginBottom: 6 }}>
-              Sous réserve de disponibilité des créneaux le jour du NovaTech.
-            </span>
-            <div className="inline-radio-group">
-              {[
-                { label: 'Oui', val: true },
-                { label: 'Non', val: false },
-              ].map((opt) => (
-                <label
-                  key={opt.label}
-                  className={`choice-pill ${
-                    data.pitch_zone === opt.val ? 'choice-pill--active' : ''
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="pitch_zone"
-                    checked={data.pitch_zone === opt.val}
-                    disabled={disabled}
-                    onChange={() => update('pitch_zone', opt.val)}
-                  />
-                  <span>{opt.label}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          06. INTERVENANTS PRÉSENTS LE JOUR DU NOVATECH (INTERNE GENIUS)
-         ===================================================================== */}
-      <section className="card">
-        <div className="card-header">
-          <span className="section-index">06</span>
+          <span className="section-index">04</span>
           <div>
             <h2>
               Intervenants présents le jour du NovaTech
+              <ReqDot />
             </h2>
             <p className="card-header__desc">
-              Indiquez les personnes qui représenteront votre entreprise le jour J.
-              Nous vous conseillons 2 intervenants pour un stand classique et 4 pour un stand premium. Vous pourrez modifier ces informations jusqu'à 48h avant le NovaTech.
+              Indiquez les personnes qui représenteront votre entreprise le jour J (au moins 1 intervenant requis avant le NovaTech). Nous vous conseillons 2 intervenants pour un stand classique et 4 pour un stand premium. Vous pourrez modifier ces informations jusqu'à 48h avant le NovaTech.
             </p>
           </div>
-          <span className="section-badge--before-event">À compléter avant le NovaTech</span>
         </div>
 
         <div className="form-stack">
@@ -1010,13 +1079,30 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
         </div>
       </section>
 
-      {!disabled && (
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 12,
+          flexWrap: 'wrap',
+        }}
+      >
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={onBackToContract}
+          disabled={saving}
+        >
+          ← Revoir les informations contrat
+        </button>
+
+        {!disabled && (
           <button type="submit" className="btn btn-primary" disabled={saving}>
-            {saving ? 'Enregistrement en cours...' : 'Enregistrer ma fiche exposant'}
+            {saving ? 'Enregistrement en cours...' : 'Enregistrer ma fiche brochure'}
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </form>
   );
 };

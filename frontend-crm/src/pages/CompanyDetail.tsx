@@ -266,7 +266,7 @@ export default function CompanyDetail() {
             />
 
             {isExhibitorPortalEligible(company.global_status) && (
-              <BrochureReadOnlyPanel companyId={company.id} />
+              <BrochureReadOnlyPanel companyId={company.id} isAdmin={me?.role?.toLowerCase() === 'admin' || Boolean(me?.is_admin)} />
             )}
           </div>
 

@@ -908,59 +908,137 @@ h3 {
   flex-wrap: wrap;
 }
 
-/* Badges de lisibilité Contrat vs Avant le NovaTech */
-.required-pill {
+/* Pastille ronde ambre (Requis avant le NovaTech) & Stepper 2 étapes */
+.req-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #d97706;
+  box-shadow: 0 0 0 3px #fef3c7;
+  margin-left: 8px;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.stepper-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 640px) {
+  .stepper-bar {
+    grid-template-columns: 1fr;
+  }
+}
+
+.stepper-tab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.stepper-tab:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.stepper-tab--active {
+  border-color: var(--accent);
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.stepper-tab--disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background: var(--bg-subtle);
+}
+
+.stepper-tab__left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.stepper-tab__num {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  margin-left: 8px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 0.69rem;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 0.82rem;
   font-weight: 700;
-  letter-spacing: 0.01em;
-  background: #fef2f2;
-  color: #dc2626;
-  border: 1px solid #fecaca;
-  vertical-align: middle;
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  flex-shrink: 0;
 }
 
-.before-event-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  margin-left: 8px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 0.69rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  background: #fffbeb;
-  color: #b45309;
-  border: 1px solid #fde68a;
-  vertical-align: middle;
+.stepper-tab--active .stepper-tab__num {
+  background: var(--accent);
+  color: #fff;
 }
 
-.section-badge--contract {
-  margin-left: auto;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 0.72rem;
+.stepper-tab--done .stepper-tab__num {
+  background: #16a34a;
+  color: #fff;
+}
+
+.stepper-tab__title {
+  display: block;
+  font-size: 0.94rem;
   font-weight: 700;
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
-  white-space: nowrap;
+  color: var(--text-primary);
 }
 
-.section-badge--before-event {
-  margin-left: auto;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 0.72rem;
+.stepper-tab__sub {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.contract-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+}
+
+@media (max-width: 640px) {
+  .contract-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.contract-summary-item {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.contract-summary-item__label {
+  font-size: 0.75rem;
   font-weight: 600;
-  background: #fffbeb;
-  color: #b45309;
-  border: 1px solid #fde68a;
-  white-space: nowrap;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+
+.contract-summary-item__value {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  word-break: break-word;
 }

@@ -81,3 +81,10 @@ export async function regenerateCompanyPassword(
   });
 }
 
+
+export async function setCompanyContractLock(id: string, locked: boolean): Promise<unknown> {
+  return apiFetch(`/companies/${id}/brochure/contract-lock`, {
+    method: 'POST',
+    body: JSON.stringify({ locked }),
+  });
+}

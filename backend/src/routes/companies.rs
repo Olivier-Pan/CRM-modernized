@@ -430,7 +430,7 @@ pub(crate) fn generate_company_password() -> String {
         .collect()
 }
 
-async fn ensure_admin_staff(
+pub(crate) async fn ensure_admin_staff(
     state: &Arc<AppState>,
     headers: &HeaderMap,
 ) -> Result<(), (StatusCode, String)> {

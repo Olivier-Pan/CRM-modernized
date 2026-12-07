@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { apiFetch } from '../../api/client';
+import { setCompanyContractLock } from '../../api/companies';
 import { formatDateTimeCET } from '../../lib/dates';
 import Spinner from '../ui/Spinner';
 
@@ -40,6 +41,7 @@ interface CrmBrochureView {
   booth_size?: 'standard' | 'premium' | 'premium_tv' | 'custom' | '';
   pitch_zone?: boolean | null;
   speakers?: Array<{ full_name: string; role: string }>;
+  contract_locked?: boolean;
   updated_at?: string | null;
 }
 
@@ -68,11 +70,15 @@ function normalizeUrl(raw: string): string {
   return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
 }
 
-export const BrochureReadOnlyPanel: React.FC<{ companyId: string }> = ({ companyId }) => {
+export const BrochureReadOnlyPanel: React.FC<{ companyId: string; isAdmin?: boolean }> = ({
+  companyId,
+  isAdmin = false,
+}) => {
   const [data, setData] = useState<CrmBrochureView | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [logoError, setLogoError] = useState(false);
+  const [togglingLock, setTogglingLock] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -83,6 +89,25 @@ export const BrochureReadOnlyPanel: React.FC<{ companyId: string }> = ({ company
       .catch((err) => setError(err instanceof Error ? err.message : 'Erreur de chargement'))
       .finally(() => setLoading(false));
   }, [companyId]);
+
+  async function handleToggleContractLock() {
+    if (!data || togglingLock) return;
+    const nextLocked = !Boolean(data.contract_locked);
+    const confirmMsg = nextLocked
+      ? "Verrouiller la partie contrat ? L'entreprise ne pourra plus modifier son statut, sa formule de stand, son signataire ni son adresse de facturation (elle pourra toujours modifier sa fiche brochure)."
+      : "Déverrouiller la partie contrat ? L'entreprise pourra de nouveau modifier les informations liées à son contrat.";
+    if (!window.confirm(confirmMsg)) return;
+
+    setTogglingLock(true);
+    try {
+      const updated = (await setCompanyContractLock(companyId, nextLocked)) as CrmBrochureView;
+      setData(updated);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Impossible de modifier le verrouillage du contrat.');
+    } finally {
+      setTogglingLock(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -109,11 +134,38 @@ export const BrochureReadOnlyPanel: React.FC<{ companyId: string }> = ({ company
     );
   }
 
+  const contractLocked = Boolean(data?.contract_locked);
+
   if (!data || !data.updated_at) {
     return (
       <div className="crm-card" style={{ padding: 20 }}>
-        <div style={{ fontSize: 14.5, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>
-          Formulaire exposant
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 10,
+            marginBottom: 6,
+          }}
+        >
+          <div style={{ fontSize: 14.5, fontWeight: 600, color: 'var(--text-primary)' }}>
+            Formulaire exposant
+          </div>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={handleToggleContractLock}
+              disabled={togglingLock}
+              className="crm-btn crm-btn-secondary crm-btn-sm"
+            >
+              {togglingLock
+                ? 'Mise à jour…'
+                : contractLocked
+                ? 'Déverrouiller le contrat'
+                : 'Verrouiller le contrat (signé)'}
+            </button>
+          )}
         </div>
         <p style={{ margin: 0, fontSize: 13, color: 'var(--text-tertiary)' }}>
           Cette entreprise n'a pas encore soumis son formulaire sur le portail exposant.
@@ -213,20 +265,51 @@ export const BrochureReadOnlyPanel: React.FC<{ companyId: string }> = ({ company
           </p>
         </div>
 
-        <span
-          className="tabular-nums"
-          style={{
-            fontSize: 12,
-            fontWeight: 500,
-            padding: '3px 9px',
-            borderRadius: 6,
-            background: 'var(--bg-subtle)',
-            border: '1px solid var(--border-subtle)',
-            color: 'var(--text-secondary)',
-          }}
-        >
-          {filledCount} / {trackedFields.length} champs renseignés
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span
+            style={{
+              fontSize: 12,
+              fontWeight: 600,
+              padding: '3px 9px',
+              borderRadius: 6,
+              background: contractLocked ? 'var(--status-success-bg)' : 'var(--status-warning-bg)',
+              border: `1px solid ${contractLocked ? 'var(--status-success-border)' : 'var(--status-warning-border)'}`,
+              color: contractLocked ? 'var(--status-success-text)' : 'var(--status-warning-text)',
+            }}
+          >
+            {contractLocked ? 'Contrat verrouillé (signé)' : 'Contrat modifiable'}
+          </span>
+
+          <span
+            className="tabular-nums"
+            style={{
+              fontSize: 12,
+              fontWeight: 500,
+              padding: '3px 9px',
+              borderRadius: 6,
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--border-subtle)',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            {filledCount} / {trackedFields.length} champs renseignés
+          </span>
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={handleToggleContractLock}
+              disabled={togglingLock}
+              className={`crm-btn crm-btn-sm ${contractLocked ? 'crm-btn-secondary' : 'crm-btn-primary'}`}
+            >
+              {togglingLock
+                ? 'Mise à jour…'
+                : contractLocked
+                ? 'Déverrouiller le contrat'
+                : 'Verrouiller le contrat (signé)'}
+            </button>
+          )}
+        </div>
       </div>
 
       <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -254,7 +337,7 @@ export const BrochureReadOnlyPanel: React.FC<{ companyId: string }> = ({ company
             }}
           >
             <div style={fieldLabelStyle}>
-              Intervenants présents le jour du forum ({data.speakers?.length ?? 0})
+              Intervenants présents le jour du NovaTech ({data.speakers?.length ?? 0})
             </div>
             {data.speakers && data.speakers.length > 0 ? (
               <ul
