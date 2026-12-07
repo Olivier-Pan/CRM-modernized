@@ -571,6 +571,11 @@ export const Registration: React.FC = () => {
               <strong>n'empêchent pas d'enregistrer votre fiche</strong> et de revenir la
               compléter plus tard.
             </div>
+            <div style={{ color: 'var(--text-secondary)' }}>
+              Les autres champs (sans badge) sont facultatifs, mais plus votre fiche est
+              complète, plus les étudiants disposeront d’informations précises pour préparer
+              leurs échanges avec votre équipe.
+            </div>
           </div>
         </div>
 

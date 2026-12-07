@@ -159,7 +159,6 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
             <div className="field-group">
               <label className="field-label" htmlFor="sector">
                 Secteur d'activité
-                <span className="before-event-pill">Requis avant le NovaTech</span>
               </label>
               <input
                 id="sector"
@@ -932,7 +931,6 @@ export const BrochureForm: React.FC<BrochureFormProps> = ({
           <div>
             <h2>
               Intervenants présents le jour du NovaTech
-              <span className="before-event-pill">Requis avant le NovaTech (au moins 1)</span>
             </h2>
             <p className="card-header__desc">
               Indiquez les personnes qui représenteront votre entreprise le jour J.
